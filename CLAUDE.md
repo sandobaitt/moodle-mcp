@@ -20,7 +20,8 @@ Idioma de trabajo: español. Respuestas cortas y directas.
 - `scripts/topo-lib.mjs`: curvas de nivel. `gen-topo.mjs` genera `src/topo.ts` (fondo de las páginas) y
   `gen-banner.mjs` genera `docs/assets/banner-*.svg` (banner del README). Se corren a mano con `node`.
 - `docs/TECNICO.md` (detalle técnico) y `docs/VERIFICACION.md` (qué se verificó y qué falta). El README es
-  la guía para estudiantes sin conocimientos de programación.
+  la guía para estudiantes sin conocimientos de programación. `docs/INSTALAR-CON-AGENTE.md` son las
+  instrucciones que sigue un agente para instalarle una copia a una persona (el README tiene el prompt).
 - `test/`: `npm test` compila y corre e2e + remote contra `test/mock-moodle.mjs`. Tienen que pasar todos.
 
 ## Reglas de seguridad (obligatorias)
@@ -31,7 +32,7 @@ Idioma de trabajo: español. Respuestas cortas y directas.
   URL el token de Moodle, OAUTH_SECRET ni OWNER_PASSPHRASE.
 - No hagas `cat` de `.env` ni lo pegues en la conversación. No lo subas a ningún repo.
 - `npm run token` es interactivo y pide la contraseña: lo corre el usuario en su terminal, nunca Claude.
-- Los secretos los carga el usuario en Vercel (en el panel o con `vercel env add --sensitive`).
+- Los secretos los carga el usuario en Vercel (formulario del botón «Deploy», panel o `vercel env add --sensitive`).
   Claude puede generar OAUTH_SECRET sin imprimirlo y pasarlo por stdin, pero tiene que avisar antes.
 - Pedir confirmación antes de crear proyectos en Vercel, desplegar o cambiar variables de entorno.
 - Las respuestas reales del campus se guardan en los tests solo como fixtures anonimizados.

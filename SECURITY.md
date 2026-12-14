@@ -39,16 +39,20 @@ Nadie más debería poder usarla, y el conector solo lee: no entrega, no borra, 
    al campus; nunca la escribas en un chat ni en otro sitio.
 2. **Activá la verificación en dos pasos (2FA)** en Vercel y en GitHub. Quien entra a tu Vercel puede
    leer el token.
-3. **Cargá las variables como _Sensitive_** (`vercel env add <NOMBRE> -e production --sensitive` o el
-   panel). Cargalas solo en **Production**.
+3. **Cargá las variables como secretas** (Vercel las llama _Secret_; antes, _Sensitive_), con
+   `vercel env add <NOMBRE> -e production --sensitive` o el panel, y solo en **Production**. Si las
+   cargaste con el botón «Deploy», revisá en **Settings → Environment Variables** que `MOODLE_TOKEN`,
+   `OAUTH_SECRET` y `OWNER_PASSPHRASE` figuren como secretas; si no, borralas y creálas de nuevo así.
+   Los valores nunca viajan en el enlace del botón: siempre se escriben en el formulario de Vercel.
 4. **`OWNER_PASSPHRASE`: 20 caracteres o más, aleatoria.** Por ejemplo:
    `node -e "console.log(require('crypto').randomBytes(18).toString('base64url'))"`.
    Guardala en un gestor de contraseñas.
-5. **`OAUTH_SECRET`: aleatorio, 32 caracteres o más.** No hace falta que lo sepas: generalo y cargalo
-   directo, por ejemplo
+5. **`OAUTH_SECRET`: aleatorio, 32 caracteres o más.** No hace falta que lo sepas. `npm run token` ya
+   genera uno y lo deja en `.env`; también podés generarlo y cargarlo directo, por ejemplo
    `node -e "process.stdout.write(require('crypto').randomBytes(48).toString('base64url'))" | npx vercel env add OAUTH_SECRET -e production --sensitive`.
-6. **`PUBLIC_URL` = el dominio de producción** (`https://<proyecto>.vercel.app`, sin barra final).
-   Usá ese mismo dominio en tu agente. Las URLs por despliegue (`<proyecto>-<hash>-<equipo>.vercel.app`)
+6. **`PUBLIC_URL` = el dominio de producción** (`https://<proyecto>.vercel.app`, sin barra final). Es
+   opcional: si no la cargás, el servidor usa el dominio de producción que informa Vercel
+   (`VERCEL_PROJECT_PRODUCTION_URL`). Usá ese mismo dominio en tu agente. Las URLs por despliegue (`<proyecto>-<hash>-<equipo>.vercel.app`)
    quedan detrás del login de Vercel (Deployment Protection): dejalo así.
 7. **Redesplegá** después de cargar variables y comprobá en una ventana privada que
    `https://<proyecto>.vercel.app/.well-known/oauth-protected-resource` devuelve JSON.

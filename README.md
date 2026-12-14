@@ -66,16 +66,44 @@ Cada persona arma **su propia copia**, gratis en [Vercel](https://vercel.com), q
 en internet para que tu agente la encuentre desde la web, el celular o el editor. Para conectarla
 hace falta una clave que solo sabés vos: sin ella nadie entra, aunque conozca la dirección.
 
-## Instalación · unos 20 minutos, sin programar
+## Instalación
 
 **Necesitás:** tu usuario y contraseña del campus, una cuenta en [GitHub](https://github.com) y otra en
-[Vercel](https://vercel.com) (el plan gratis alcanza; activá la verificación en dos pasos),
-[Node.js](https://nodejs.org) 22 o más nuevo, y un agente que acepte servidores MCP remotos.
+[Vercel](https://vercel.com) (el plan gratis alcanza; activá la verificación en dos pasos) y
+[Node.js](https://nodejs.org) 22 o más nuevo.
 
-### 1️⃣ Sacá tu token del campus
+<a id="llaves"></a>
 
-Tocá **Fork** arriba a la derecha, descargá tu copia (**Code → Download ZIP**), descomprimila y abrí una
-terminal en esa carpeta:
+### 🔑 Las llaves, en limpio
+
+Vas a cruzarte con cuatro. **Solo tenés que recordar una.**
+
+| Llave | Qué es | ¿Recordarla? |
+|---|---|:-:|
+| Contraseña del campus | La de siempre. Se usa una sola vez, en tu computadora, para pedir el token. No se guarda en ningún lado | Ya la sabés |
+| Token del campus (`MOODLE_TOKEN`) | La llave que te da el campus para leer tus datos. Queda en el archivo `.env` y la copiás a Vercel. Cuidala como una contraseña | No |
+| Clave interna (`OAUTH_SECRET`) | Texto al azar que usa tu servidor para firmar. También queda en `.env` | No |
+| **Clave del dueño** (`OWNER_PASSPHRASE`) | La inventás vos. Te la pide cada vez que conectás un agente: sin ella nadie entra | **Sí** |
+
+### 🤖 Opción fácil: que lo instale tu agente
+
+Si usás un agente que puede usar la terminal de tu computadora (Claude Code, Codex, Cursor, Gemini CLI,
+VS Code con Copilot…), pegale esto, con la dirección de tu campus:
+
+```text
+Instalame moodle-mcp para conectar mi campus Moodle a mi agente de IA.
+Descargá https://github.com/sandobaitt/moodle-mcp en una carpeta nueva
+y seguí docs/INSTALAR-CON-AGENTE.md paso a paso.
+Mi campus es https://frre.cvg.utn.edu.ar
+```
+
+Te guía de a un paso. Tu contraseña la escribís vos en tu propia terminal: el agente nunca la ve.
+
+### 🛠️ O a mano, en 3 pasos
+
+#### 1️⃣ Sacá tu token del campus
+
+Descargá este repositorio (**Code → Download ZIP**), descomprimilo y abrí una terminal en esa carpeta:
 
 ```bash
 npm ci
@@ -83,40 +111,28 @@ npm run token
 ```
 
 Te pide la dirección del campus (por ejemplo `https://frre.cvg.utn.edu.ar`), tu usuario y tu contraseña.
-La contraseña va directo al campus: no se muestra ni se guarda. El token queda en el archivo oculto `.env`.
+La contraseña va directo al campus: no se muestra ni se guarda. Los datos para Vercel quedan en el
+archivo `.env` (es oculto: si no lo ves, activá «mostrar archivos ocultos»).
 
 > [!CAUTION]
 > El token vale como una contraseña: no lo pegues en chats ni lo subas a ningún lado.
 
-### 2️⃣ Creá tu copia en Vercel
+#### 2️⃣ Creá tu copia en Vercel
 
-En Vercel tocá **Add New → Project**, importá tu fork y tocá **Deploy**. Va a terminar con error 500
-porque todavía faltan tus datos: es lo esperado. Anotá tu dirección, del tipo `https://<tu-proyecto>.vercel.app`.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsandobaitt%2Fmoodle-mcp&project-name=moodle-mcp&repository-name=moodle-mcp&env=MOODLE_URL,MOODLE_TOKEN,OAUTH_SECRET,OWNER_PASSPHRASE&envDescription=MOODLE_URL%2C%20MOODLE_TOKEN%20y%20OAUTH_SECRET%3A%20copialos%20del%20archivo%20.env%20que%20cre%C3%B3%20npm%20run%20token.%20OWNER_PASSPHRASE%3A%20invent%C3%A1%20una%20clave%20de%2020%20caracteres%20o%20m%C3%A1s.&envLink=https%3A%2F%2Fgithub.com%2Fsandobaitt%2Fmoodle-mcp%23llaves)
 
-### 3️⃣ Cargá tus datos
+Tocá el botón. Vercel te pide entrar con GitHub, crea tu copia y te muestra un formulario:
 
-En tu proyecto andá a **Settings → Environment Variables** y cargá estas cinco, solo para **Production**:
+- `MOODLE_URL`, `MOODLE_TOKEN` y `OAUTH_SECRET`: copialos del archivo `.env`, cada uno en su campo.
+- `OWNER_PASSPHRASE`: inventá una clave de 20 caracteres o más y guardala en tu gestor de contraseñas.
 
-| Variable | Qué poner | |
-|---|---|:-:|
-| `MOODLE_URL` | La dirección del campus, la misma del paso 1 | |
-| `MOODLE_TOKEN` | Lo que sigue a `MOODLE_TOKEN=` en tu archivo `.env` | 🔒 |
-| `PUBLIC_URL` | Tu dirección de Vercel, sin `/` al final | |
-| `OWNER_PASSPHRASE` | Tu clave para aprobar conexiones: 20 caracteres o más. Guardala en tu gestor de contraseñas | 🔒 |
-| `OAUTH_SECRET` | Otra clave al azar de 32 caracteres o más. No hace falta recordarla | 🔒 |
-
-🔒 Marcala como **Sensitive**. Para generar una clave al azar, corré esto (una vez por clave):
-
-```bash
-node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
-```
-
-Después andá a **Deployments**, abrí el último y tocá **Redeploy** para que tome los datos.
+Tocá **Deploy** y esperá a que termine.
 
 > [!TIP]
-> Abrí `https://<tu-proyecto>.vercel.app` en el navegador. Si ves «Esta es una instancia privada», quedó bien.
+> Abrí la dirección que te dio Vercel (`https://<tu-proyecto>.vercel.app`). Si ves «Esta es una
+> instancia privada», quedó bien.
 
-### 4️⃣ Conectalo a tu agente
+#### 3️⃣ Conectalo a tu agente
 
 Agregá `https://<tu-proyecto>.vercel.app/mcp` como servidor MCP remoto (en algunas apps se llama
 «conector personalizado»). Se abre la pantalla de aprobación: escribí tu `OWNER_PASSPHRASE` y tocá
@@ -172,7 +188,7 @@ servidor no conoce: agregala en Vercel con la variable `EXTRA_REDIRECT_URIS`
 |---|---|
 | `npm run token` dice «Usuario o contraseña incorrectos» | Probá entrar al campus en el navegador con los mismos datos |
 | `npm run token` no puede contactar al campus | Revisá la dirección. Si entrás al campus con un botón de ingreso institucional, este método puede no funcionar |
-| La página de Vercel muestra error 500 | Falta alguna de las cinco variables o es muy corta. Revisalas y volvé a desplegar |
+| La página de Vercel muestra error 500 | Falta alguna llave o es muy corta. Corregila en **Settings → Environment Variables** y volvé a desplegar (**Deployments → Redeploy**). Si están todas bien, agregá `PUBLIC_URL` con tu dirección de Vercel |
 | Ves una pantalla de inicio de sesión de Vercel | Estás usando la dirección de un despliegue puntual. Usá la dirección principal del proyecto |
 | «La clave no es correcta» | Es tu `OWNER_PASSPHRASE`, tal como la cargaste en Vercel |
 | «Demasiados intentos» | Hubo 5 claves incorrectas seguidas. Esperá 10 minutos |

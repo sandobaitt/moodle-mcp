@@ -61,15 +61,16 @@ consultada, y los errores llegan con una explicación en castellano y el código
 
 ## Variables de entorno
 
-Se cargan en Vercel (solo en Production), nunca en el repositorio.
+Se cargan en Vercel, nunca en el repositorio. El botón «Deploy» del README pide las cuatro obligatorias
+en un formulario al crear el proyecto; a mano, cargalas solo en Production.
 
 | Variable | Qué es |
 |---|---|
 | `MOODLE_URL` | Dirección base del campus (https) |
 | `MOODLE_TOKEN` | Token generado con `npm run token`. **Sensitive** |
-| `PUBLIC_URL` | Origen público exacto del despliegue, sin barra final ni ruta: `https://<proyecto>.vercel.app` |
-| `OAUTH_SECRET` | 32 caracteres aleatorios o más (firma todos los tokens). **Sensitive** |
+| `OAUTH_SECRET` | 32 caracteres aleatorios o más (firma todos los tokens). `npm run token` genera uno y lo deja en `.env` (si ya había uno, lo conserva). **Sensitive** |
 | `OWNER_PASSPHRASE` | 16 caracteres o más (recomendado 20+). La escribís al aprobar una conexión. **Sensitive** |
+| `PUBLIC_URL` | Opcional en Vercel. Origen público exacto, sin barra final ni ruta. Si falta, se usa `https://` + `VERCEL_PROJECT_PRODUCTION_URL`, que pone Vercel: el dominio propio más corto o, si no hay, el `.vercel.app` de producción. Hace falta si desactivaste el acceso a las variables de sistema de Vercel. Si agregás un dominio propio, el origen cambia y hay que volver a conectar los agentes |
 | `MOODLE_TZ` | Opcional. Por defecto `America/Argentina/Buenos_Aires` |
 | `EXTRA_REDIRECT_URIS` | Opcional. Redirecciones https extra permitidas, separadas por coma |
 | `ALLOW_LOOPBACK` | Opcional. `false` desactiva las redirecciones a localhost (las usan Claude Code, Cursor, VS Code, Gemini CLI y otros clientes de escritorio) |

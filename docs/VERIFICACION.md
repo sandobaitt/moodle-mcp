@@ -84,3 +84,8 @@ Revisión de código, dependencias, historial de git y ~40 requests contra la in
    (fija y por conector), VS Code y Cursor, más loopback en cualquier puerto, y devuelve `iss`
    (RFC 9207). Está cubierto por pruebas automáticas, pero ninguno de estos agentes se probó contra la
    instancia real.
+5. **Instalación simplificada:** que `PUBLIC_URL` sea opcional está cubierto por pruebas, y
+   `npm run token` (con el `OAUTH_SECRET` que ahora agrega a `.env`) se probó contra el Moodle simulado.
+   Falta probar en una cuenta nueva de Vercel el botón «Deploy» (que pida las cuatro variables, que el
+   primer despliegue funcione sin `PUBLIC_URL` y con qué tipo y en qué entornos quedan las variables) y
+   la instalación guiada por un agente con `docs/INSTALAR-CON-AGENTE.md`.

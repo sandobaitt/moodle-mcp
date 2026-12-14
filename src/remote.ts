@@ -32,7 +32,11 @@ export function loadConfig(env: Env): { ok: true; config: RemoteConfig } | { ok:
 
   const moodleUrl = need("MOODLE_URL");
   const moodleToken = need("MOODLE_TOKEN");
-  const publicRaw = need("PUBLIC_URL");
+  // En Vercel no hace falta cargar PUBLIC_URL: VERCEL_PROJECT_PRODUCTION_URL la pone Vercel (sin https://)
+  // y siempre apunta al dominio de producción. Si PUBLIC_URL está cargada, manda ella.
+  const vercelHost = env.VERCEL_PROJECT_PRODUCTION_URL;
+  const publicRaw = env.PUBLIC_URL || (vercelHost ? `https://${vercelHost}` : "");
+  if (!publicRaw) problems.push("falta PUBLIC_URL");
   const oauthSecret = need("OAUTH_SECRET");
   const ownerPassphrase = need("OWNER_PASSPHRASE");
 

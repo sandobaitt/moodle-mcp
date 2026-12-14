@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Genera un token de Moodle (servicio moodle_mobile_app) y lo guarda en .env.
+ * Genera un token de Moodle (servicio moodle_mobile_app) y lo guarda en .env, junto con un OAUTH_SECRET
+ * al azar para el modo remoto (si ya había uno en .env, lo conserva).
  *
  * - Se ejecuta SOLO en tu terminal: la contraseña se escribe ahí (oculta) y va únicamente al campus.
  * - Nunca imprime el token ni la contraseña; no los acepta por argumentos (quedarían en el historial).
@@ -8,7 +9,8 @@
  *
  * Uso: npm run token -- [https://tu-campus.example.edu] [--force]
  */
-import { existsSync, writeFileSync, chmodSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
+import { randomBytes } from "node:crypto";
 import { createInterface } from "node:readline/promises";
 
 const args = process.argv.slice(2);
@@ -122,8 +124,14 @@ if (!data?.token) {
   process.exit(1);
 }
 
-writeFileSync(ENV_PATH, `MOODLE_URL=${baseUrl}\nMOODLE_TOKEN=${data.token}\n`, { mode: 0o600 });
+// Si se regenera el token (--force), conservar el OAUTH_SECRET anterior: es el que ya está cargado en Vercel.
+const previous = existsSync(ENV_PATH) ? readFileSync(ENV_PATH, "utf8").match(/^OAUTH_SECRET=(.{32,})$/m)?.[1] : undefined;
+const oauthSecret = previous ?? randomBytes(32).toString("base64url");
+
+writeFileSync(ENV_PATH, `MOODLE_URL=${baseUrl}\nMOODLE_TOKEN=${data.token}\nOAUTH_SECRET=${oauthSecret}\n`, { mode: 0o600 });
 chmodSync(ENV_PATH, 0o600);
-console.log("\nListo: guardé la dirección y el token en .env (solo tu usuario puede leerlo). El token no se muestra.");
-console.log("Tratalo como una contraseña: no lo pegues en chats ni lo subas a ningún lado.");
-console.log("Siguiente paso: npm run build && npm run probe");
+console.log("\nListo: guardé en el archivo .env la dirección, el token y una clave interna (OAUTH_SECRET).");
+console.log("Solo tu usuario puede leer ese archivo, y acá no se muestra nada.");
+console.log("Tratá el token como una contraseña: no lo pegues en chats ni lo subas a ningún lado.");
+console.log("Siguiente paso: tocá el botón «Deploy» del README y copiá esos tres datos del .env al formulario de Vercel.");
+console.log("Opcional, antes: npm run build && npm run probe comprueba qué permite tu campus.");

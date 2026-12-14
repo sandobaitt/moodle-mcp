@@ -144,6 +144,31 @@ test("loadConfig falla cerrado con configuración débil o incompleta", () => {
   bad({ MOODLE_TZ: "Marte/Olimpo" }, /MOODLE_TZ/);
 });
 
+test("loadConfig toma la dirección de producción de Vercel si falta PUBLIC_URL", () => {
+  const base = {
+    MOODLE_URL: "https://campus.example.edu",
+    MOODLE_TOKEN: "tok",
+    OAUTH_SECRET: "s".repeat(32),
+    OWNER_PASSPHRASE: "p".repeat(16),
+  };
+  const vercel = loadConfig({ ...base, VERCEL_PROJECT_PRODUCTION_URL: "mi-moodle.vercel.app" });
+  assert.equal(vercel.ok, true);
+  assert.equal(vercel.config.publicUrl, "https://mi-moodle.vercel.app");
+
+  // PUBLIC_URL cargada a mano tiene prioridad
+  const manual = loadConfig({ ...base, PUBLIC_URL: "https://otra.example.com", VERCEL_PROJECT_PRODUCTION_URL: "mi-moodle.vercel.app" });
+  assert.equal(manual.config.publicUrl, "https://otra.example.com");
+
+  // sin ninguna de las dos, falla cerrado
+  const none = loadConfig(base);
+  assert.equal(none.ok, false);
+  assert.match(none.problems.join(" | "), /falta PUBLIC_URL/);
+
+  // un valor raro de Vercel no se acepta a ciegas
+  const weird = loadConfig({ ...base, VERCEL_PROJECT_PRODUCTION_URL: "mi-moodle.vercel.app/mcp" });
+  assert.equal(weird.ok, false);
+});
+
 test("handlerFromEnv con configuración inválida responde 500 genérico sin detalles", async () => {
   const h = handlerFromEnv({ OAUTH_SECRET: "x" });
   for (const path of ["/", "/mcp", "/token", "/.well-known/oauth-authorization-server"]) {
