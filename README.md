@@ -144,11 +144,22 @@ lectura; y un flujo completo con el **cliente OAuth real del SDK de MCP** por HT
 - `mod_assign_get_assignments` devuelve advertencias "No access rights in module context" para
   actividades ocultas o restringidas: esas tareas no se ven (igual que en la web).
 
+### Verificado en Vercel (2026-12-14)
+
+- Build con `vercel.json` tal cual (`npm run build` → `tsc`), runtime Node.js, función `api/index.js`.
+- Sin variables, responde `500 {"error":"server_misconfigured"}` (falla cerrado).
+- Con las variables cargadas y redesplegado: `/.well-known/oauth-protected-resource` (y `/mcp`)
+  devuelve `"resource": "https://<proyecto>.vercel.app/mcp"`; `/.well-known/oauth-authorization-server`
+  responde; `POST /mcp` sin token da 401 con `WWW-Authenticate: Bearer resource_metadata=...`.
+- El dominio de producción no queda detrás de Deployment Protection (las URLs por despliegue sí pueden
+  estarlo: usá siempre el dominio de producción en `PUBLIC_URL` y en Claude).
+- Los logs solo registran método, ruta y estado.
+- Si conectás el repositorio a Vercel, cada push a `main` despliega solo.
+
 ### Pendiente
 
-1. **Despliegue en Vercel.** La sintaxis (`export default { fetch }` en `api/`,
-   `functions.maxDuration`, `framework: null`, `outputDirectory`) está contrastada con la documentación
-   de Vercel, pero nunca se ejecutó en Vercel. Revisá el primer build y `/.well-known/...`.
+1. **Conector en Claude:** falta agregarlo (Customize → Connectors) y probar el OAuth de punta a punta
+   con Claude y las 6 herramientas por HTTP.
 2. **Duet:** no confirmé que Duet acepte conectores personalizados; la documentación dice que usa
    las apps conectadas en Claude. Verificá que el conector aparezca disponible en Duet.
 3. **Revocación del token de Moodle:** si se filtra, pedile al administrador del campus que lo

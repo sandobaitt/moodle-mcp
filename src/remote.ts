@@ -203,7 +203,7 @@ export function createHandler(config: RemoteConfig): (request: Request) => Promi
     try {
       const res = await route(request);
       // Log mínimo: método, ruta y estado. Nunca cabeceras, cuerpos ni tokens.
-      console.error(JSON.stringify({ m: request.method, p: new URL(request.url).pathname, s: res.status }));
+      console.log(JSON.stringify({ m: request.method, p: new URL(request.url).pathname, s: res.status }));
       return res;
     } catch {
       console.error(JSON.stringify({ m: request.method, p: new URL(request.url).pathname, s: 500 }));
