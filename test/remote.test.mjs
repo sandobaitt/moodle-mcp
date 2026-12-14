@@ -7,7 +7,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
 import { createHandler, handlerFromEnv, loadConfig } from "../dist/remote.js";
 import { startNodeServer } from "../dist/dev-server.js";
-import { READ_ONLY_FUNCTIONS } from "../dist/moodle.js";
+import { MoodleClient, READ_ONLY_FUNCTIONS } from "../dist/moodle.js";
 import { startMock, TOKEN as MOODLE_TOKEN } from "./mock-moodle.mjs";
 
 const SECRET = "test-secret-0123456789-abcdefghijklmnopqrstuvwxyz";
@@ -536,4 +536,51 @@ test("cliente OAuth del SDK: descubrimiento, registro, PKCE y llamada de herrami
   } finally {
     await new Promise((r) => server.close(r));
   }
+});
+
+// ---------- endurecimiento (auditoría de seguridad) ----------
+test("el cliente rechaza parámetros reservados que pisarían la función validada", async () => {
+  const c = new MoodleClient({ baseUrl: mock.url, token: MOODLE_TOKEN });
+  const before = mock.calls.length;
+  for (const params of [
+    { wsfunction: "mod_assign_save_submission" },
+    { wstoken: "otro" },
+    { moodlewsrestformat: "xml" },
+    { moodlewssettingfilter: "true" },
+    { WSFUNCTION: "core_user_update_users" },
+  ]) {
+    await assert.rejects(() => c.call("core_webservice_get_site_info", params), (e) => e.code === "blocked");
+  }
+  assert.equal(mock.calls.length, before, "no debe salir ninguna llamada a la red");
+});
+
+test("límite de tamaño también con cuerpos por chunks (sin content-length)", async () => {
+  clock = Math.floor(Date.now() / 1000);
+  const handler = createHandler(baseConfig());
+  const a = api(handler);
+  const t = await a.tokens();
+  const chunked = (bytes) =>
+    new ReadableStream({
+      start(ctrl) {
+        const piece = new Uint8Array(64 * 1024).fill(32); // espacios
+        for (let sent = 0; sent < bytes; sent += piece.byteLength) ctrl.enqueue(piece);
+        ctrl.close();
+      },
+    });
+  const post = (path, headers, bytes) =>
+    handler(new Request(PUBLIC + path, { method: "POST", headers, body: chunked(bytes), duplex: "half" }));
+
+  const big = await post(
+    "/mcp",
+    { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${t.access_token}` },
+    1_100_000,
+  );
+  assert.equal(big.status, 413);
+  for (const path of ["/token", "/register", "/authorize"]) {
+    const r = await post(path, { "content-type": "application/x-www-form-urlencoded" }, 70 * 1024);
+    assert.equal(r.status, 413, `${path} sin límite por chunks`);
+  }
+  // un cuerpo normal por /mcp sigue funcionando después de releerlo con límite
+  const ok = await a.mcp(t.access_token, rpc("tools/list"));
+  assert.equal(ok.status, 200);
 });

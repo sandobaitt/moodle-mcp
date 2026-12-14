@@ -118,6 +118,7 @@ function flatten(prefix: string, value: Param, out: [string, string][]): void {
 }
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const RESERVED_PARAM = /^(wstoken|wsfunction|moodlewsrestformat|moodlewssetting)/i;
 
 export class MoodleClient {
   private readonly base: string;
@@ -157,13 +158,18 @@ export class MoodleClient {
     if (!ALLOWED.has(fn)) {
       throw new MoodleError(`Función no permitida: ${String(fn)}`, "blocked");
     }
+    const flat: [string, string][] = [];
+    for (const [k, v] of Object.entries(params)) flatten(k, v, flat);
+    // PHP se queda con el ÚLTIMO valor de una clave repetida: un parámetro llamado "wsfunction"
+    // reemplazaría la función ya validada. Se rechazan las claves reservadas y van al final.
+    if (flat.some(([k]) => RESERVED_PARAM.test(k))) {
+      throw new MoodleError("Parámetro reservado no permitido", "blocked");
+    }
     const body = new URLSearchParams();
+    for (const [k, v] of flat) body.append(k, v);
     body.set("wstoken", this.token);
     body.set("wsfunction", fn);
     body.set("moodlewsrestformat", "json");
-    const flat: [string, string][] = [];
-    for (const [k, v] of Object.entries(params)) flatten(k, v, flat);
-    for (const [k, v] of flat) body.append(k, v);
 
     let res: Response;
     try {

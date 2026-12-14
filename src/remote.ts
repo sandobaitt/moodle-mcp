@@ -97,11 +97,28 @@ function toResponse(r: HttpResult): Response {
 const json = (status: number, data: unknown, headers: Record<string, string> = {}): Response =>
   toResponse({ status, json: data, headers });
 
+/**
+ * Lee el cuerpo cortando apenas supera `limit` bytes. No confía en content-length:
+ * un cuerpo enviado por chunks (sin ese encabezado) también se corta.
+ */
 async function readLimited(request: Request, limit: number): Promise<string | null> {
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > limit) return null;
-  const text = await request.text();
-  return Buffer.byteLength(text) > limit ? null : text;
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 export function createHandler(config: RemoteConfig): (request: Request) => Promise<Response> {
@@ -180,9 +197,11 @@ export function createHandler(config: RemoteConfig): (request: Request) => Promi
         // Modo sin estado: no hay stream SSE ni sesiones que reanudar o cerrar.
         return json(405, { error: "method_not_allowed" }, { allow: "POST" });
       }
-      if (Number(request.headers.get("content-length") ?? 0) > MAX_MCP_BYTES) {
-        return json(413, { error: "payload_too_large" });
-      }
+      const raw = await readLimited(request, MAX_MCP_BYTES);
+      if (raw === null) return json(413, { error: "payload_too_large" });
+      const headers = new Headers(request.headers);
+      headers.delete("content-length");
+      const limited = new Request(request.url, { method: "POST", headers, body: raw });
       const server = createServer(client, config.tz);
       const transport = new WebStandardStreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
@@ -190,7 +209,7 @@ export function createHandler(config: RemoteConfig): (request: Request) => Promi
       });
       await server.connect(transport);
       try {
-        const res = await transport.handleRequest(request);
+        const res = await transport.handleRequest(limited);
         if (res.status >= 400) {
           // Diagnóstico: versión de protocolo pedida y mensaje de error del SDK (sin cuerpos ni tokens).
           let err = "";
