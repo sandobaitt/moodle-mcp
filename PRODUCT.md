@@ -18,6 +18,8 @@ de su agente.
 
 Servidor MCP de **solo lectura** que le permite a un agente de IA responder sobre las entregas, cuestionarios y
 calendario del campus Moodle del estudiante: qué vence, qué falta entregar, qué cuestionario abre.
+El uso ideal es como **una secretaria que avisa lo pendiente**: combinado con un agente que trabaja por
+su cuenta (Claude Duet, tareas programadas de ChatGPT u otros), avisa sin que haya que preguntar.
 El éxito es que el estudiante lo despliegue sin ayuda, lo apruebe entendiendo qué está aprobando, y
 que nadie más pueda acceder a sus datos.
 

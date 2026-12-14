@@ -12,8 +12,31 @@
   <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-ab3d0c"></a>
 </p>
 
-Conectá tu Moodle a tu agente de IA (Claude, ChatGPT, Cursor, VS Code, Gemini CLI o cualquier otro
-compatible con [MCP](https://modelcontextprotocol.io)) y preguntale:
+Conectá tu Moodle a tu agente de IA y tenelo como **una secretaria que te avisa lo pendiente**: qué
+entregas vencen, qué cuestionarios cierran y qué te quedó sin entregar. Funciona con Claude, ChatGPT,
+Cursor, VS Code, Gemini CLI o cualquier otro agente compatible con [MCP](https://modelcontextprotocol.io).
+
+## 🔔 Que te avise sin que preguntes
+
+Sacale el jugo con un agente que trabaja por su cuenta y te escribe primero. Por ejemplo:
+
+- **[Claude Duet](https://claude.com/resources/articles/claude-duet-waitlist-lifted)** revisa tus apps
+  conectadas durante el día, te manda un resumen cada mañana y te avisa cuando algo necesita tu atención
+  (planes pagos de Claude).
+- Las **[tareas programadas de ChatGPT](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt)**
+  hacen recordatorios y resúmenes diarios, con aviso al celular o por mail.
+- Si usás otro agente, fijate si tiene «tareas programadas» o «recordatorios».
+
+Pedile algo así:
+
+> 💬 «Todas las mañanas avisame qué entregas y cuestionarios cierran en los próximos 3 días, y si me
+> quedó algo vencido sin entregar.»
+
+> [!NOTE]
+> Con este conector todavía no se probaron: la documentación de Duet y la de ChatGPT no aclaran si
+> pueden usar conectores personalizados. Si lo probás, contalo en un issue.
+
+## 💬 O preguntale cuando quieras
 
 - 🗓️ «¿Qué tengo para entregar esta semana?»
 - ⏰ «¿Me quedó alguna tarea vencida sin entregar?»

@@ -70,8 +70,14 @@ Revisión de código, dependencias, historial de git y ~40 requests contra la in
 1. **Herramientas por HTTP desde Claude:** el OAuth y el listado de herramientas funcionan; falta
    ver cada una de las 6 respondiendo con datos reales a través de claude.ai. En cada conexión el primer
    `POST /mcp` da 400 y Claude reintenta bien: el log de diagnóstico va a mostrar la causa.
-2. **Duet:** no confirmé que Duet acepte conectores personalizados; la documentación dice que usa
-   las apps conectadas en Claude. Verificá que el conector aparezca disponible en Duet.
+2. **Agentes que avisan solos (Duet, tareas programadas de ChatGPT):** sin probar con este conector.
+   Claude Duet salió de preview el 2026-12-10 (planes Pro, Max, Ultra y Team; todavía no en el EEE, el
+   Reino Unido ni Suiza). Anthropic dice que usa «las apps conectadas de tu cuenta de Claude» y los
+   conectores del Marketplace, pero no aclara si incluye conectores personalizados
+   ([fuente](https://claude.com/resources/articles/claude-duet-waitlist-lifted)). Las tareas programadas
+   de ChatGPT usan «apps compatibles» como Gmail, Slack y GitHub, y no mencionan MCP ni el modo
+   desarrollador ([fuente](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt)).
+   Verificá que el conector aparezca disponible en Duet y que una tarea programada pueda llamarlo.
 3. **Revocación del token de Moodle:** si se filtra, pedile al administrador del campus que lo
    revoque. No verifiqué si cambiar la contraseña lo invalida.
 4. **Otros agentes MCP:** el servidor acepta las direcciones de regreso que publican ChatGPT
