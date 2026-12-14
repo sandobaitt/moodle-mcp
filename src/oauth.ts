@@ -12,6 +12,7 @@
  *  - Revocar todo = cambiar OAUTH_SECRET.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { consentPage as renderConsent, messagePage, type Page } from "./pages.js";
 
 export const SCOPE = "moodle:read";
 const CLAUDE_CALLBACK = "https://claude.ai/api/mcp/auth_callback";
@@ -47,15 +48,6 @@ interface Sealed {
 
 const b64u = (v: Buffer | string): string => Buffer.from(v).toString("base64url");
 
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 // eslint-disable-next-line no-control-regex
 const stripControl = (s: string, max: number): string => s.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
 
@@ -63,23 +55,9 @@ function safeEqual(a: Buffer, b: Buffer): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const PAGE_HEADERS = {
-  "content-type": "text/html; charset=utf-8",
-  "cache-control": "no-store",
-  "x-frame-options": "DENY",
-  "referrer-policy": "no-referrer",
-  "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
-};
+const toHttp = (p: Page): HttpResult => ({ status: p.status, headers: p.headers, body: p.body });
 
-function htmlPage(title: string, inner: string, status = 200): HttpResult {
-  const body = `<!doctype html><html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;max-width:30rem;margin:3rem auto;padding:0 1rem;color:#1a1a1a}
-input,button{font:inherit;padding:.6rem;width:100%;box-sizing:border-box;margin:.4rem 0}
-button{cursor:pointer}.deny{background:#fff;border:1px solid #888}.err{color:#b00020}.warn{border-left:4px solid #b00020;padding-left:.8rem}code{background:#f2f2f2;padding:0 .3rem}</style>
-</head><body>${inner}</body></html>`;
-  return { status, headers: PAGE_HEADERS, body };
-}
+const RESTART = "Volvé a Claude y tocá «Conectar» de nuevo. Si sigue pasando, quitá el conector y agregalo otra vez.";
 
 export function createOAuth(cfg: OAuthConfig) {
   const now = cfg.now ?? (() => Math.floor(Date.now() / 1000));
@@ -140,8 +118,8 @@ export function createOAuth(cfg: OAuthConfig) {
     return { status: 303, headers: { location: u.toString(), "cache-control": "no-store" } };
   }
 
-  function errorPage(message: string): HttpResult {
-    return htmlPage("Solicitud inválida", `<h1>Solicitud inválida</h1><p class="err">${escapeHtml(message)}</p>`, 400);
+  function errorPage(body: string): HttpResult {
+    return toHttp(messagePage(400, "No se pudo iniciar la conexión", body, RESTART));
   }
 
   return {
@@ -214,14 +192,14 @@ export function createOAuth(cfg: OAuthConfig) {
     /** GET /authorize: valida la solicitud y muestra la pantalla de consentimiento. */
     authorizeGet(params: URLSearchParams): HttpResult {
       const client = open<Sealed & { ru: string[]; n: string }>("client", params.get("client_id"));
-      if (!client || !Array.isArray(client.ru)) return errorPage("client_id desconocido o inválido.");
+      if (!client || !Array.isArray(client.ru)) return errorPage("El enlace está incompleto o pertenece a otra instalación de moodle-mcp.");
       const redirectUri = params.get("redirect_uri");
       if (!redirectUri || !client.ru.includes(redirectUri) || !isAllowedRedirect(redirectUri)) {
-        return errorPage("redirect_uri no coincide con la registrada para este cliente.");
+        return errorPage("La dirección de regreso no coincide con la que registró la app.");
       }
       // A partir de acá la redirect_uri es de confianza: los errores vuelven al cliente.
       const state = params.get("state") ?? undefined;
-      if (state && state.length > 512) return errorPage("state demasiado largo.");
+      if (state && state.length > 512) return errorPage("El pedido trae más datos de los permitidos.");
       const err = (error: string, description: string) =>
         redirectTo(redirectUri, { error, error_description: description, state });
 
@@ -252,7 +230,17 @@ export function createOAuth(cfg: OAuthConfig) {
         "request",
         form.get("req"),
       );
-      if (!req) return errorPage("La solicitud expiró o es inválida. Volvé a iniciar la conexión desde Claude.");
+      if (!req) {
+        return toHttp(
+          messagePage(
+            400,
+            "La solicitud venció",
+            "Pasaron más de 10 minutos desde que se abrió la pantalla de aprobación, o el pedido no es válido.",
+            "Volvé a Claude y tocá «Conectar» otra vez.",
+            "warn",
+          ),
+        );
+      }
       const state = req.st ?? undefined;
 
       if (form.get("decision") === "deny") {
@@ -262,10 +250,16 @@ export function createOAuth(cfg: OAuthConfig) {
       const nowMs = Date.now();
       while (failures.length && nowMs - failures[0] > FAIL_WINDOW_MS) failures.shift();
       if (failures.length >= MAX_FAILS) {
-        return {
-          ...htmlPage("Demasiados intentos", `<h1>Demasiados intentos</h1><p class="err">Esperá unos minutos antes de volver a probar.</p>`, 429),
-          headers: { ...PAGE_HEADERS, "retry-after": "600" },
-        };
+        return toHttp(
+          messagePage(
+            429,
+            "Demasiados intentos",
+            "Después de 5 claves incorrectas, esta instancia frena las aprobaciones durante 10 minutos.",
+            "Esperá y volvé a probar desde Claude. Si no fuiste vos, alguien puede estar probando claves: revisá la guía de seguridad del proyecto.",
+            "warn",
+            { "retry-after": "600" },
+          ),
+        );
       }
 
       const given = createHmac("sha256", key("pass")).update(form.get("passphrase") ?? "").digest();
@@ -274,7 +268,7 @@ export function createOAuth(cfg: OAuthConfig) {
         failures.push(nowMs);
         await new Promise((r) => setTimeout(r, 1000)); // frena fuerza bruta
         const client = open<Sealed & { n: string }>("client", req.cid);
-        return consentPage(client?.n ?? "Cliente MCP", req.ru, form.get("req") as string, "Clave incorrecta.", 401);
+        return consentPage(client?.n ?? "Cliente MCP", req.ru, form.get("req") as string, "La clave no es correcta. Revisala y probá de nuevo.", 401);
       }
       failures.length = 0;
 
@@ -341,25 +335,7 @@ export function createOAuth(cfg: OAuthConfig) {
   };
 
   function consentPage(clientName: string, redirectUri: string, reqToken: string, error?: string, status = 200): HttpResult {
-    const host = new URL(redirectUri).host;
-    return htmlPage(
-      "Autorizar conexión",
-      `<h1>Autorizar conexión</h1>
-<p><strong>${escapeHtml(clientName)}</strong> quiere leer tus entregas, cuestionarios y calendario de Moodle (solo lectura).
-El nombre lo informa el propio cliente y no está verificado.</p>
-<p>Al aprobar, volverás a: <code>${escapeHtml(host)}</code></p>
-<p class="warn"><strong>Aprobá solo si vos acabás de tocar «Conectar» en Claude.</strong>
-Si llegaste por un link que te mandó otra persona, rechazá: podría estar intentando conectar
-<em>su</em> cuenta a tus datos. Nunca le pases tu clave a nadie.</p>
-${error ? `<p class="err">${escapeHtml(error)}</p>` : ""}
-<form method="post" action="/authorize" autocomplete="off">
-<input type="hidden" name="req" value="${escapeHtml(reqToken)}">
-<label>Clave del dueño<input type="password" name="passphrase" autocomplete="off" required></label>
-<button type="submit" name="decision" value="allow">Autorizar</button>
-<button type="submit" name="decision" value="deny" class="deny" formnovalidate>Rechazar</button>
-</form>`,
-      status,
-    );
+    return toHttp(renderConsent(clientName, new URL(redirectUri).host, reqToken, error, status));
   }
 }
 

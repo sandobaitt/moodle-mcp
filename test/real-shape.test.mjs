@@ -99,7 +99,7 @@ test("listar_cursos y diagnostico con forma real", async () => {
 test("calendario con forma real no devuelve la descripción del evento", async () => {
   const r = parse(await call("calendario", { dias: 14 }));
   assert.deepEqual(r.eventos.map((e) => e.id), [801]);
-  assert.equal(r.eventos[0].tipo, "assign");
+  assert.equal(r.eventos[0].tipo, "tarea");
   assert.ok(!JSON.stringify(r).includes("IGNORA"));
 });
 
@@ -119,4 +119,25 @@ test("ninguna salida filtra token, clave privada, consignas ni descripciones", a
   }
   const allowed = new Set(READ_ONLY_FUNCTIONS);
   for (const c of mock.calls) assert.ok(allowed.has(c.fn), `función no permitida: ${c.fn}`);
+});
+
+test("cada herramienta tiene un título legible para la interfaz de Claude", async () => {
+  const { tools } = await mcp.listTools();
+  const titles = Object.fromEntries(tools.map((t) => [t.name, t.title]));
+  assert.deepEqual(titles, {
+    listar_cursos: "Mis cursos",
+    proximas_entregas: "Próximas entregas",
+    cuestionarios: "Cuestionarios",
+    estado_entrega: "Estado de una entrega",
+    calendario: "Calendario",
+    diagnostico: "Diagnóstico del conector",
+  });
+});
+
+test("los resultados vacíos explican qué se buscó", async () => {
+  const vacio = parse(await call("proximas_entregas", { dias: 1, incluir_vencidas: false }));
+  assert.equal(vacio.cantidad, 0);
+  assert.equal(vacio.nota, "No hay entregas con fecha en los próximos 1 días.");
+  const lleno = parse(await call("proximas_entregas", { dias: 14 }));
+  assert.equal(lleno.nota, undefined);
 });

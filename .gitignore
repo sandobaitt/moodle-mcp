@@ -5,3 +5,6 @@ dist/
 *.zip
 .vercel
 .env*
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/config.local.json

@@ -51,7 +51,7 @@ Nadie más debería poder usarla, y el conector solo lee: no entrega, no borra, 
    quedan detrás del login de Vercel (Deployment Protection): dejalo así.
 7. **Redesplegá** después de cargar variables y comprobá en una ventana privada que
    `https://<proyecto>.vercel.app/.well-known/oauth-protected-resource` devuelve JSON.
-8. Si **solo** usás Claude web, escritorio, celular o Duet (no Claude Code), podés poner
+8. Si **solo** usás Claude web, escritorio o celular (no Claude Code), podés poner
    `ALLOW_LOOPBACK=false` para aceptar únicamente el callback de claude.ai.
 
 ## Qué NO hacer
@@ -80,7 +80,7 @@ descripciones, notas ni archivos, ni tu nombre. El token y las claves nunca sale
 
 ## Qué se verificó
 
-Ver la sección "Estado" del [README](README.md) y las pruebas en `test/` (`npm test`). Entre otras cosas:
+Ver [docs/VERIFICACION.md](docs/VERIFICACION.md) y las pruebas en `test/` (`npm test`). Entre otras cosas:
 la allowlist no se puede saltar (tampoco con parámetros reservados), el token no aparece en respuestas,
 errores ni URLs, PKCE es obligatorio, `redirect_uri` exige coincidencia exacta y la pantalla de aprobación
 escapa el HTML y no se puede embeber.

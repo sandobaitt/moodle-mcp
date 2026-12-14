@@ -12,9 +12,13 @@ Idioma de trabajo: español. Respuestas cortas y directas.
 - `src/server.ts`: modo local (stdio).
 - `src/oauth.ts` y `src/remote.ts`: modo remoto (HTTP + OAuth sin estado: DCR, PKCE S256 y tokens
   firmados con HMAC; el dueño aprueba con OWNER_PASSPHRASE).
+- `src/pages.ts`: páginas HTML del servidor (inicio, aprobación, errores). Sin JS; diseño en `DESIGN.md`,
+  contexto de producto en `PRODUCT.md`.
 - `src/dev-server.ts`: servidor remoto local (`npm run dev:remote`, puerto 8787).
 - `api/index.js` y `vercel.json`: entrada para Vercel. `public/`: estáticos.
 - `scripts/get-token.mjs` (`npm run token`) y `scripts/probe.mjs` (`npm run probe`).
+- `docs/TECNICO.md` (detalle técnico) y `docs/VERIFICACION.md` (qué se verificó y qué falta). El README es
+  la guía para estudiantes sin conocimientos de programación.
 - `test/`: `npm test` compila y corre e2e + remote contra `test/mock-moodle.mjs`. Tienen que pasar todos.
 
 ## Reglas de seguridad (obligatorias)

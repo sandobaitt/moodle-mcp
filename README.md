@@ -1,217 +1,147 @@
 # moodle-mcp
 
-Conector MCP **de solo lectura** para Moodle: próximas entregas, cuestionarios y calendario.
-Dos modos: **local** (stdio, para Claude Code) y **remoto** (HTTP + OAuth, desplegable en Vercel, para
-agregarlo como conector personalizado en Claude).
-Verificado contra el campus real de UTN FRRe (Moodle 4.5.8+) en modo local; **todavía no se desplegó** (ver "Estado").
+Un conector para que **Claude vea tu Moodle**: qué tenés para entregar, qué cuestionarios abren o
+cierran, qué hay en el calendario y si ya entregaste cada tarea.
 
-## Herramientas
+**Es de solo lectura.** No puede entregar, borrar, inscribirse ni enviar nada en el campus.
+No es un producto oficial: no tiene relación con Moodle, con Anthropic ni con ninguna facultad.
 
-| Herramienta | Qué hace |
+Se probó con el campus de UTN FRRe (Moodle 4.5). Debería funcionar en otros campus Moodle que
+permitan usar la app móvil oficial.
+
+## Qué le podés preguntar a Claude
+
+- «¿Qué tengo para entregar esta semana?»
+- «¿Me quedó alguna tarea vencida sin entregar?»
+- «¿Qué cuestionarios cierran en los próximos 10 días y cuántos intentos me quedan?»
+- «¿Ya entregamos el TP grupal de Sistemas Operativos?»
+
+Claude usa estas herramientas, todas de lectura:
+
+| En Claude se ve como | Qué consulta |
 |---|---|
-| `listar_cursos` | Tus cursos (por defecto, solo los activos) |
-| `proximas_entregas` | Tareas con fecha límite en los próximos N días + estado de entrega (individual o grupal); incluye vencidas sin entregar de los últimos 14 días |
-| `cuestionarios` | Cuestionarios que abren/cierran pronto o están abiertos sin cierre, con tu estado de intentos |
-| `estado_entrega` | Estado de una tarea puntual |
-| `calendario` | Eventos con acción pendiente del calendario de Moodle |
-| `diagnostico` | Qué funciones de la API permite tu campus para tu token |
+| Mis cursos | Tus cursos activos |
+| Próximas entregas | Tareas con fecha límite cercana y si las entregaste (también las grupales), más las vencidas sin entregar de las últimas dos semanas |
+| Cuestionarios | Cuestionarios que abren o cierran pronto y tus intentos |
+| Estado de una entrega | Cómo está una tarea puntual |
+| Calendario | Eventos del calendario de Moodle que esperan una acción tuya |
+| Diagnóstico del conector | Qué consultas permite tu campus, para cuando algo no anda |
 
-## Puesta en marcha (en tu computadora)
+Claude **no** recibe las consignas, tus notas, tus archivos ni tu nombre: solo nombres de cursos y
+actividades, fechas y estados.
 
-Requiere Node 22 o superior.
+## Cómo funciona
 
-```bash
-npm install
-npm run build
-npm run token     # pide URL, usuario y contraseña (oculta); guarda .env con permisos 600
-npm run probe     # prueba qué funciones responden en tu campus
-npm test          # 45 pruebas (local, remoto y forma real del campus) contra un Moodle simulado
-```
+Cada persona arma **su propia copia** del conector (una «instancia»), con su propio acceso al campus.
+Vive gratis en [Vercel](https://vercel.com), un servicio que mantiene el conector encendido en
+internet para que Claude lo encuentre desde la web, la app de escritorio o el celular.
 
-`npm run token` hace lo mismo que la app móvil de Moodle: pide un token del servicio
-`moodle_mobile_app` a `login/token.php`. La contraseña solo va a tu campus; nunca se imprime
-ni se guarda. Si tu campus usa login institucional (SSO), puede no funcionar.
+Cuando lo conectás, Claude te muestra una pantalla de aprobación de tu instancia y vos escribís una
+clave que solo sabés vos. Sin esa clave, nadie puede conectarse aunque conozca la dirección.
 
-Variables (en `.env` o en el entorno): `MOODLE_URL`, `MOODLE_TOKEN`, y opcional `MOODLE_TZ`
-(por defecto `America/Argentina/Buenos_Aires`).
+## Qué necesitás
 
-### Usarlo con Claude Code (local, stdio)
+- Tu usuario y contraseña del campus (la contraseña solo se usa una vez, en tu computadora).
+- Una cuenta de [GitHub](https://github.com) y una de [Vercel](https://vercel.com) (el plan gratuito alcanza).
+  Te conviene activar la verificación en dos pasos en las dos.
+- [Node.js](https://nodejs.org) 22 o más nuevo instalado en tu computadora.
+- Una cuenta de Claude que permita agregar conectores personalizados.
+- Unos 20 minutos. No hace falta saber programar: son comandos para copiar y pegar.
 
-```bash
-claude mcp add moodle -- node /ruta/absoluta/moodle-mcp/dist/server.js
-```
+## Guía paso a paso
 
-Ejecutalo con la carpeta del proyecto como directorio de trabajo para que encuentre `.env`,
-o definí las variables en el entorno del comando.
+### 1. Sacá tu token del campus
 
-## Modo remoto (Vercel + OAuth)
+El token es una llave personal que el campus le da a la app móvil de Moodle. El conector usa una
+igual para leer tus datos.
 
-Un servidor HTTP sin estado. Claude se conecta a `https://<tu-proyecto>.vercel.app/mcp` y se
-autentica por OAuth 2.1 (registro dinámico de clientes + PKCE S256). **El dueño aprueba cada
-conexión con una clave propia** (`OWNER_PASSPHRASE`); sin esa clave nadie obtiene acceso, aunque
-conozca la URL.
+1. En GitHub, tocá **Fork** arriba a la derecha de este repositorio: así te queda una copia en tu cuenta.
+2. Descargá tu copia con **Code → Download ZIP** y descomprimila.
+3. Abrí una terminal dentro de esa carpeta y corré:
 
-### Variables de entorno (se cargan en Vercel; nunca en el repositorio)
+   ```bash
+   npm ci
+   npm run token
+   ```
 
-| Variable | Qué es |
+   Te pide la dirección del campus (por ejemplo `https://frre.cvg.utn.edu.ar`), tu usuario y tu
+   contraseña. **La contraseña va directo al campus: no se muestra ni se guarda.** El token queda en
+   un archivo `.env` dentro de la carpeta.
+
+4. Opcional: `npm run build && npm run probe` comprueba qué permite tu campus. Si dice «Todo
+   disponible», vas bien.
+
+**Tratá el token como una contraseña:** no lo pegues en chats ni lo subas a ningún lado. El conector
+solo lee, pero con el token alguien podría actuar como vos en el campus.
+
+### 2. Creá tu instancia en Vercel
+
+1. En Vercel, tocá **Add New → Project** e importá tu copia del repositorio.
+2. Dejá la configuración como viene y tocá **Deploy**. Va a terminar con error 500 porque todavía
+   faltan los datos del paso 3: es lo esperado.
+3. Anotá la dirección que te asignó Vercel, del tipo `https://<tu-proyecto>.vercel.app`.
+
+### 3. Cargá tus datos en Vercel
+
+En el proyecto, andá a **Settings → Environment Variables**. Cargá estas cinco, solo para
+**Production**, y marcá como **Sensitive** las tres que lo indican:
+
+| Nombre | Qué poner |
 |---|---|
-| `MOODLE_URL` | URL base del campus (https) |
-| `MOODLE_TOKEN` | Token generado con `npm run token` (marcala como **Sensitive**) |
-| `PUBLIC_URL` | Origen público exacto del despliegue, sin barra final ni ruta: `https://<proyecto>.vercel.app` |
-| `OAUTH_SECRET` | ≥ 32 caracteres aleatorios (firma todos los tokens). Marcala **Sensitive** |
-| `OWNER_PASSPHRASE` | ≥ 16 caracteres (recomendado 20+). La escribís vos al aprobar una conexión. **Sensitive** |
-| `MOODLE_TZ` | Opcional. Por defecto `America/Argentina/Buenos_Aires` |
-| `EXTRA_REDIRECT_URIS` | Opcional. Redirecciones https extra permitidas, separadas por coma |
-| `ALLOW_LOOPBACK` | Opcional. `false` desactiva las redirecciones a localhost (Claude Code las usa) |
+| `MOODLE_URL` | La dirección del campus, la misma del paso 1 |
+| `MOODLE_TOKEN` | El token: abrí el archivo `.env` con un editor de texto y copiá lo que sigue a `MOODLE_TOKEN=` (es un archivo oculto: si no lo ves, activá «mostrar archivos ocultos»). **Sensitive** |
+| `PUBLIC_URL` | La dirección de Vercel del paso 2, sin barra al final |
+| `OWNER_PASSPHRASE` | Tu clave para aprobar conexiones: 20 caracteres o más, al azar. Guardala en tu gestor de contraseñas. **Sensitive** |
+| `OAUTH_SECRET` | Otra clave al azar de 32 caracteres o más. No hace falta que la recuerdes. **Sensitive** |
 
-Generá los dos secretos en tu máquina, sin pegarlos en ningún chat:
+Para generar claves al azar, corré esto en la terminal (una vez para cada una):
 
 ```bash
-node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"   # OAUTH_SECRET
+node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
 ```
 
-Si falta algo o es débil, el servidor **falla cerrado**: responde 500 genérico y no atiende nada.
+Después andá a **Deployments**, abrí el último y tocá **Redeploy**: los datos nuevos se aplican recién
+en un despliegue nuevo.
 
-### Despliegue
+Para comprobar que quedó bien, abrí `https://<tu-proyecto>.vercel.app` en el navegador. Tenés que ver
+la página «Esta es una instancia privada de moodle-mcp» con la dirección para pegar en Claude.
 
-1. `npm run token` en tu computadora (el token queda en `.env`, que no se sube).
-2. Importá la carpeta como proyecto en Vercel (CLI o repositorio **privado**). `vercel.json` ya define
-   build (`npm run build`), la función `api/index.js` y el rewrite de todas las rutas hacia ella.
-3. Cargá las variables arriba en Project Settings → Environment Variables (Production).
-   **Las variables solo se aplican a despliegues nuevos: redesplegá después de cargarlas.**
-4. Verificá en una ventana privada que `https://<proyecto>.vercel.app/.well-known/oauth-protected-resource`
-   devuelve JSON con `"resource": ".../mcp"`. Si ves una pantalla de login de Vercel, la protección
-   de despliegues está bloqueando a Claude: usá el dominio de producción o ajustá la protección.
-5. En Claude: Customize → Connectors → Add custom connector → URL `https://<proyecto>.vercel.app/mcp`.
-   Claude te lleva a una página del servidor donde ponés `OWNER_PASSPHRASE` y aprobás.
+### 4. Conectalo en Claude
 
-Prueba local del servidor remoto: `npm run dev:remote` (escucha en `http://localhost:8787`).
+1. En Claude, andá a **Configuración → Conectores → Agregar conector personalizado**.
+2. Pegá la dirección que muestra tu página: `https://<tu-proyecto>.vercel.app/mcp`.
+3. Tocá **Conectar**. Se abre la pantalla de aprobación de tu instancia: escribí tu
+   `OWNER_PASSPHRASE` y tocá **Autorizar**.
+4. Listo. En un chat nuevo, preguntale a Claude qué tenés para entregar.
 
-### Límites conocidos del OAuth sin estado
+## Si algo no anda
 
-Sin base de datos, la validación es criptográfica (todo va firmado con HMAC-SHA256, con claves
-derivadas por propósito de `OAUTH_SECRET`). Consecuencias:
+| Qué pasa | Qué hacer |
+|---|---|
+| `npm run token` dice «Usuario o contraseña incorrectos» | Probá entrar al campus en el navegador con los mismos datos. |
+| `npm run token` no puede contactar al campus | Revisá la dirección. Si entrás al campus con un botón de ingreso institucional, este método puede no funcionar. |
+| La página de Vercel muestra error 500 | Falta alguna de las cinco variables o es muy corta. Revisalas y volvé a desplegar. |
+| Ves una pantalla de inicio de sesión de Vercel | Estás usando la dirección de un despliegue puntual. Usá la dirección principal del proyecto. |
+| «La clave no es correcta» | Es tu `OWNER_PASSPHRASE`, tal como la cargaste en Vercel. |
+| «Demasiados intentos» | Hubo 5 claves incorrectas seguidas. Esperá 10 minutos. |
+| Claude dice que el token no es válido o venció | Generá uno nuevo con `npm run token -- --force`, reemplazalo en Vercel y volvé a desplegar. |
+| Una herramienta dice que el campus no permite la consulta | Pedile a Claude que corra el diagnóstico del conector: muestra qué permite tu campus. |
 
-- **Revocación total = cambiar `OAUTH_SECRET` y redesplegar.** Invalida todos los tokens y clientes.
-  No hay revocación individual.
-- Un refresh token viejo sigue siendo válido hasta vencer (30 días) aunque ya se haya rotado.
-- Un código de autorización podría reutilizarse dentro de sus 60 s de vida, pero exige el
-  `code_verifier` de PKCE, que solo tiene el cliente que inició el flujo.
-- El bloqueo por intentos fallidos de clave (5 en 10 min) es **por instancia**: en serverless no es
-  global. Por eso la clave debe ser larga; no confíes en el bloqueo como única defensa.
-- Access token: 1 h. Refresh token: 30 días.
+## Seguridad, en corto
 
-### Qué verifican las pruebas del modo remoto
+Leé [SECURITY.md](SECURITY.md) antes de empezar. Lo más importante:
 
-Metadatos RFC 9728/8414 con `resource` exacto; 401 con `WWW-Authenticate`; registro que solo acepta el
-callback de Claude y loopback; `redirect_uri` no registrada nunca redirige; PKCE S256 obligatorio;
-clave incorrecta/solicitud adulterada/vencida; bloqueo; código vinculado a cliente, redirect y
-verifier; vencimientos; rotación de refresh; tokens no intercambiables, falsificados o de otro
-secreto; ninguna respuesta contiene secretos ni el token de Moodle; Moodle solo recibe funciones de
-lectura; y un flujo completo con el **cliente OAuth real del SDK de MCP** por HTTP.
+- **Una instancia por persona.** No armes una para otros con tu token: verían tus datos.
+- **Aprobá conexiones solo justo después de tocar «Conectar» vos en Claude.** Si alguien te manda un
+  link para aprobar, rechazalo.
+- **Si se filtra algo**, SECURITY.md dice qué cambiar según qué se filtró.
+- Para reportar una vulnerabilidad, usá el reporte privado de la pestaña *Security* del repositorio.
 
-## Uso seguro
+## Más información
 
-**Leé [SECURITY.md](SECURITY.md) antes de desplegar.** Resumen:
+- [docs/TECNICO.md](docs/TECNICO.md): cómo está construido, uso local con Claude Code, variables
+  opcionales y límites del OAuth.
+- [docs/VERIFICACION.md](docs/VERIFICACION.md): qué se probó contra el campus real y en producción, y
+  qué falta verificar.
 
-- **Una instancia por persona**, con tu propio token y tu propia clave. No despliegues una para otros
-  con tu token.
-- **El token de Moodle no es de solo lectura** (es el de la app móvil): el conector se limita a leer,
-  pero si el token se filtra, sirve para actuar como vos. Activá 2FA en Vercel y GitHub y cargalo como
-  *Sensitive*.
-- **Aprobá conexiones solo justo después de tocar «Conectar» en Claude.** Nunca por un link que te
-  mandaron.
-- `OWNER_PASSPHRASE` de 20+ caracteres aleatorios; `OAUTH_SECRET` aleatorio de 32+.
-- Si algo se filtra: rotá `OAUTH_SECRET` (corta todas las conexiones) y pedí la revocación del token
-  al campus. Pasos en SECURITY.md.
-- Vulnerabilidades: reporte privado en la pestaña *Security* del repo.
-
-## Seguridad (cómo está construido)
-
-- **Solo lectura por construcción:** el cliente tiene una allowlist de 7 funciones de lectura;
-  cualquier otra se rechaza antes de hacer la llamada, igual que los parámetros reservados
-  (`wsfunction`, `wstoken`, ...) que podrían pisarla. Todas las herramientas declaran `readOnlyHint`.
-- **El token viaja en el cuerpo del POST**, nunca en la URL; no se registra en logs; se elimina
-  de los mensajes de error.
-- **HTTPS obligatorio** (salvo localhost, para pruebas) y **no sigue redirecciones**, para que un
-  redireccionamiento no reenvíe el token a otro host.
-- **No devuelve el texto de las consignas** (descripciones), solo nombres, fechas y estados:
-  el contenido del campus puede traer texto que intente dar órdenes al modelo. Los nombres se
-  limpian de HTML y se acotan; las descripciones de las herramientas avisan que son datos.
-- **No envía tu nombre** ni notas al modelo (`diagnostico` solo informa sitio, versión y funciones).
-- Límites de tamaño por bytes leídos (también para cuerpos por chunks) en todos los endpoints.
-- `.env` queda en `.gitignore` y `.vercelignore`. **Tratá el token como una contraseña.**
-
-## Estado
-
-### Verificado (2026-12-14, campus UTN FRRe)
-
-- `npm run token` funciona: el campus entrega tokens del servicio `moodle_mobile_app` (sin SSO).
-- `npm run probe`: las 7 funciones de la allowlist están habilitadas para el token.
-- Las 6 herramientas responden con datos reales en modo local (stdio).
-- Ajustes hechos a partir de los datos reales (con pruebas en `test/real-shape.test.mjs` y fixtures
-  anonimizados en `test/fixtures/frre-shape.mjs`):
-  - **Tareas grupales:** Moodle devuelve la entrega individual y la del grupo, y pueden diferir
-    (p. ej. individual `draft` y grupal `submitted`). Se informa la más avanzada y se marca `grupal`.
-  - Si `mod_assign_get_submission_status` no trae `lastattempt`, el estado es `desconocido`.
-  - `proximas_entregas` y `cuestionarios` ya no excluyen cursos con fecha de fin pasada (puede haber
-    vencidas recientes o recuperatorios posteriores); la ventana de fechas ya acota.
-  - Cuestionarios abiertos sin fecha de cierre y sin intentos restantes no se listan.
-    Se agregó `intentos_usados`.
-- El campus no informa zona horaria por la API: se usa `MOODLE_TZ` (por defecto Buenos Aires).
-- `mod_assign_get_assignments` devuelve advertencias "No access rights in module context" para
-  actividades ocultas o restringidas: esas tareas no se ven (igual que en la web).
-
-### Verificado en Vercel (2026-12-14)
-
-- Build con `vercel.json` tal cual (`npm run build` → `tsc`), runtime Node.js, función `api/index.js`.
-- Sin variables, responde `500 {"error":"server_misconfigured"}` (falla cerrado).
-- Con las variables cargadas y redesplegado: `/.well-known/oauth-protected-resource` (y `/mcp`)
-  devuelve `"resource": "https://<proyecto>.vercel.app/mcp"`; `/.well-known/oauth-authorization-server`
-  responde; `POST /mcp` sin token da 401 con `WWW-Authenticate: Bearer resource_metadata=...`.
-- El dominio de producción no queda detrás de Deployment Protection (las URLs por despliegue sí pueden
-  estarlo: usá siempre el dominio de producción en `PUBLIC_URL` y en Claude).
-- Los logs solo registran método, ruta y estado (sin query strings), más versión de protocolo y
-  mensaje de error del SDK en las respuestas 4xx de `/mcp`.
-- Si conectás el repositorio a Vercel, cada push a `main` despliega solo. Se instala con `npm ci`.
-- OAuth de punta a punta con Claude (claude.ai): registro dinámico, aprobación con la clave del dueño,
-  token y `initialize`/`tools/list` en `/mcp`.
-
-### Auditoría de seguridad (2026-12-14)
-
-Revisión de código, dependencias, historial de git y ~40 requests contra la instancia de producción
-(sin probar claves). Resultado: sin hallazgos de severidad alta.
-
-- **Producción:** HSTS con `preload` (lo pone Vercel); la pantalla de aprobación tiene CSP
-  `default-src 'none'`, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `no-store` y escapa el
-  nombre del cliente (probado con `<img onerror>`); sin cabeceras CORS; `.env`, `package.json`, `dist/`,
-  `src/` y `.vercel/` dan 404; métodos inesperados dan 401/405; JSON roto, `redirect_uri` ajena o con
-  fragmento, PKCE sin S256, `client_id` falso, tokens forjados, basura o de 6 KB son rechazados; cuerpos
-  grandes dan 413. Las URLs por despliegue y de rama piden login de Vercel y los secretos existen solo
-  en Production. Los logs no contienen tokens, claves ni query strings.
-- **Arreglado:** el límite de 1 MB de `/mcp` se podía saltar con un cuerpo por chunks; un parámetro
-  llamado `wsfunction` habría pisado la función validada (no explotable hoy, defensa en profundidad);
-  la pantalla de aprobación ahora advierte contra links enviados por terceros; `diagnostico` ya no
-  devuelve el nombre de la persona; Vercel instala con `npm ci`.
-- **Dependencias:** `npm audit` sin vulnerabilidades (118 paquetes), firmas verificadas, todo desde
-  registry.npmjs.org con `integrity` y sin scripts de instalación. Historial de git sin secretos.
-- **GitHub:** secret scanning y push protection activos; Dependabot (alertas y actualizaciones de
-  seguridad) y reporte privado de vulnerabilidades activados; `main` protegida contra borrado y
-  force-push.
-- **Riesgos aceptados y documentados en SECURITY.md:** el token de Moodle permite escritura; los
-  refresh tokens viejos valen hasta vencer (30 días) y la única revocación es rotar `OAUTH_SECRET`;
-  cualquiera puede bloquear las aprobaciones 10 min en una instancia con 5 claves incorrectas; los
-  nombres escritos por docentes llegan al modelo (las consignas no).
-- **Sin verificar:** si claude.ai ata el `state` de OAuth a la sesión del navegador (define cuán
-  grave es aprobar un link enviado por otra persona); qué hace el campus con los tokens al cambiar
-  la contraseña.
-
-### Pendiente
-
-1. **Herramientas por HTTP desde Claude:** el OAuth y el listado de herramientas funcionan; falta
-   ver cada una de las 6 respondiendo con datos reales a través de claude.ai. En cada conexión el primer
-   `POST /mcp` da 400 y Claude reintenta bien: el log de diagnóstico va a mostrar la causa.
-2. **Duet:** no confirmé que Duet acepte conectores personalizados; la documentación dice que usa
-   las apps conectadas en Claude. Verificá que el conector aparezca disponible en Duet.
-3. **Revocación del token de Moodle:** si se filtra, pedile al administrador del campus que lo
-   revoque. No verifiqué si cambiar la contraseña lo invalida.
+Licencia MIT.

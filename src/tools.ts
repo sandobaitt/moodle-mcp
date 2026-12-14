@@ -51,21 +51,32 @@ function json(data: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
 }
 
+/** Qué pasó y qué hacer, por código de error. El detalle técnico va al final, sin el token. */
+const FAIL_HINT: Record<string, string> = {
+  network: "No se pudo contactar al campus: puede estar caído o lento. Probá de nuevo en unos minutos.",
+  http: "El campus respondió con un error. Probá de nuevo en unos minutos.",
+  badjson: "El campus devolvió una respuesta inesperada (quizás una página de mantenimiento). Probá más tarde.",
+  invalidtoken:
+    "El token de Moodle no es válido o venció. Generá uno nuevo con `npm run token -- --force` y actualizalo donde corre el conector.",
+  accessexception:
+    "El campus no permite esta consulta para tu token. La herramienta `diagnostico` muestra qué funciones están habilitadas.",
+  invalidrecord: "No existe ese elemento o no tenés acceso. Para ver los ids de tus tareas usá `proximas_entregas`.",
+  blocked: "El conector bloqueó la consulta porque no es de solo lectura.",
+};
+
 function fail(client: MoodleClient, e: unknown) {
   const raw = e instanceof Error ? e.message : "error desconocido";
   const code = e instanceof MoodleError ? e.code : "error";
+  const hint =
+    FAIL_HINT[code] ??
+    "Algo falló al consultar el campus. Si se repite, la herramienta `diagnostico` ayuda a ver qué funciones permite tu campus.";
   return {
     isError: true,
-    content: [
-      {
-        type: "text" as const,
-        text:
-          `Error (${code}): ${client.scrub(raw)}. ` +
-          "Si es de permisos, ejecutá la herramienta `diagnostico` para ver qué funciones permite tu campus.",
-      },
-    ],
+    content: [{ type: "text" as const, text: `${hint} (Detalle: ${code}: ${client.scrub(raw)})` }],
   };
 }
+
+const MODULE_LABEL: Record<string, string> = { assign: "tarea", quiz: "cuestionario", forum: "foro", lesson: "lección" };
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 const DATA_NOTE =
@@ -80,18 +91,20 @@ const SUBMISSION_LABEL: Record<string, string> = {
 };
 
 export function createServer(client: MoodleClient, tz: string): McpServer {
-  const server = new McpServer({ name: "moodle-readonly", version: "0.1.0" });
+  const server = new McpServer({ name: "moodle-mcp", title: "Moodle (solo lectura)", version: "0.2.0" });
 
   server.registerTool(
     "listar_cursos",
     {
+      title: "Mis cursos",
       description:
-        "Lista los cursos del usuario en el campus Moodle (solo lectura)." + DATA_NOTE,
+        "Lista los cursos en los que está inscripto el estudiante en Moodle, con nombre corto y fecha de fin. " +
+        "Usala para saber qué materias cursa o para ubicar el id de un curso." + DATA_NOTE,
       inputSchema: {
         solo_activos: z
           .boolean()
           .default(true)
-          .describe("Si es true, oculta cursos cuya fecha de fin ya pasó"),
+          .describe("true (por defecto): oculta los cursos que ya terminaron. false: muestra todos."),
       },
       annotations: READ_ONLY,
     },
@@ -117,12 +130,14 @@ export function createServer(client: MoodleClient, tz: string): McpServer {
   server.registerTool(
     "proximas_entregas",
     {
+      title: "Próximas entregas",
       description:
-        "Entregas (tareas) con fecha límite próxima y su estado de entrega, ordenadas por fecha. " +
-        "Incluye vencidas sin entregar de los últimos 14 días. Solo lectura." +
+        "Tareas con fecha de entrega en los próximos días, ordenadas por fecha, con su estado " +
+        "(entregada, borrador, pendiente o desconocido), si es grupal y si está calificada. " +
+        "También incluye las vencidas sin entregar de los últimos 14 días. Usala para «¿qué tengo que entregar?»." +
         DATA_NOTE,
       inputSchema: {
-        dias: z.number().int().min(1).max(90).default(14).describe("Ventana hacia adelante, en días"),
+        dias: z.number().int().min(1).max(90).default(14).describe("Cuántos días hacia adelante mirar (1 a 90; por defecto 14)"),
         incluir_vencidas: z
           .boolean()
           .default(true)
@@ -167,7 +182,18 @@ export function createServer(client: MoodleClient, tz: string): McpServer {
           .filter((x) => !(x.en_horas !== null && x.en_horas < 0 && x.estado === "entregada"))
           .sort((a, b) => a._ts - b._ts)
           .map(({ _ts, ...rest }) => rest);
-        return json({ zona_horaria: tz, cantidad: items.length, entregas: items });
+        return json({
+          zona_horaria: tz,
+          cantidad: items.length,
+          ...(items.length
+            ? {}
+            : {
+                nota:
+                  `No hay entregas con fecha en los próximos ${dias} días` +
+                  (incluir_vencidas ? " ni vencidas sin entregar en los últimos 14." : "."),
+              }),
+          entregas: items,
+        });
       } catch (e) {
         return fail(client, e);
       }
@@ -177,12 +203,13 @@ export function createServer(client: MoodleClient, tz: string): McpServer {
   server.registerTool(
     "cuestionarios",
     {
+      title: "Cuestionarios",
       description:
-        "Cuestionarios que abren o cierran pronto, o que están abiertos sin fecha de cierre, " +
-        "con tu estado de intentos. Solo lectura." +
+        "Cuestionarios que abren o cierran en los próximos días, o que están abiertos sin fecha de cierre, " +
+        "con cuántos intentos se usaron y si hay uno en curso. Usala para «¿tengo algún cuestionario/parcial?»." +
         DATA_NOTE,
       inputSchema: {
-        dias: z.number().int().min(1).max(90).default(14).describe("Ventana hacia adelante, en días"),
+        dias: z.number().int().min(1).max(90).default(14).describe("Cuántos días hacia adelante mirar (1 a 90; por defecto 14)"),
       },
       annotations: READ_ONLY,
     },
@@ -236,7 +263,12 @@ export function createServer(client: MoodleClient, tz: string): McpServer {
           })
           .sort((a, b) => a._ts - b._ts)
           .map(({ _ts, ...rest }) => rest);
-        return json({ zona_horaria: tz, cantidad: items.length, cuestionarios: items });
+        return json({
+          zona_horaria: tz,
+          cantidad: items.length,
+          ...(items.length ? {} : { nota: `No hay cuestionarios que abran o cierren en los próximos ${dias} días.` }),
+          cuestionarios: items,
+        });
       } catch (e) {
         return fail(client, e);
       }
@@ -246,10 +278,12 @@ export function createServer(client: MoodleClient, tz: string): McpServer {
   server.registerTool(
     "estado_entrega",
     {
+      title: "Estado de una entrega",
       description:
-        "Estado de tu entrega para una tarea concreta (id de tarea de `proximas_entregas`). Solo lectura.",
+        "Estado de la entrega del estudiante para una tarea puntual: entregada, borrador, pendiente o desconocido, " +
+        "si es grupal, si está calificada y si tiene prórroga. Necesita el id que devuelve `proximas_entregas`.",
       inputSchema: {
-        id_tarea: z.number().int().positive().describe("ID de la tarea (assignment id)"),
+        id_tarea: z.number().int().positive().describe("Id de la tarea, tal como lo devuelve proximas_entregas"),
       },
       annotations: READ_ONLY,
     },
@@ -273,13 +307,14 @@ export function createServer(client: MoodleClient, tz: string): McpServer {
   server.registerTool(
     "calendario",
     {
+      title: "Calendario",
       description:
-        "Eventos con acción pendiente del calendario de Moodle (entregas, cuestionarios, etc.) " +
-        "en los próximos días, ordenados por fecha. Solo lectura." +
+        "Eventos del calendario de Moodle que piden una acción (entregar una tarea, hacer un cuestionario, etc.) " +
+        "en los próximos días, ordenados por fecha. Usala para una vista rápida de la semana." +
         DATA_NOTE,
       inputSchema: {
-        dias: z.number().int().min(1).max(90).default(14).describe("Ventana hacia adelante, en días"),
-        limite: z.number().int().min(1).max(100).default(50).describe("Máximo de eventos"),
+        dias: z.number().int().min(1).max(90).default(14).describe("Cuántos días hacia adelante mirar (1 a 90; por defecto 14)"),
+        limite: z.number().int().min(1).max(100).default(50).describe("Cantidad máxima de eventos a devolver"),
       },
       annotations: READ_ONLY,
     },
@@ -290,13 +325,14 @@ export function createServer(client: MoodleClient, tz: string): McpServer {
         return json({
           zona_horaria: tz,
           cantidad: events.length,
+          ...(events.length ? {} : { nota: `No hay eventos con acción pendiente en los próximos ${dias} días.` }),
           eventos: events
             .sort((a, b) => a.timesort - b.timesort)
             .map((e) => ({
               id: e.id,
               curso: clean(e.courseName),
               nombre: clean(e.name),
-              tipo: clean(e.modulename, 40),
+              tipo: MODULE_LABEL[e.modulename] ?? clean(e.modulename, 40),
               fecha: formatDate(e.timesort, tz),
               en_horas: hoursFrom(e.timesort, now),
               requiere_accion: e.actionable,
@@ -311,9 +347,10 @@ export function createServer(client: MoodleClient, tz: string): McpServer {
   server.registerTool(
     "diagnostico",
     {
+      title: "Diagnóstico del conector",
       description:
-        "Muestra a qué funciones de la API del campus tiene acceso el token y cuáles necesita este conector. " +
-        "No devuelve el token.",
+        "Muestra el sitio, la versión de Moodle y cuáles de las funciones que necesita el conector habilita el campus. " +
+        "Usala cuando otra herramienta falla o devuelve «desconocido». No devuelve el token.",
       inputSchema: {},
       annotations: READ_ONLY,
     },

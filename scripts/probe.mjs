@@ -11,11 +11,21 @@ if ((!process.env.MOODLE_URL || !process.env.MOODLE_TOKEN) && existsSync(".env")
 }
 const { MOODLE_URL, MOODLE_TOKEN } = process.env;
 if (!MOODLE_URL || !MOODLE_TOKEN) {
-  console.error("Faltan MOODLE_URL / MOODLE_TOKEN. Ejecutá `npm run token` primero.");
+  console.error("Todavía no hay token. Corré primero: npm run token");
   process.exit(1);
 }
 
 const client = new MoodleClient({ baseUrl: MOODLE_URL, token: MOODLE_TOKEN });
+const LABEL = {
+  core_webservice_get_site_info: "Datos del sitio",
+  core_enrol_get_users_courses: "Tus cursos",
+  mod_assign_get_assignments: "Tareas",
+  mod_assign_get_submission_status: "Estado de tus entregas",
+  mod_quiz_get_quizzes_by_courses: "Cuestionarios",
+  mod_quiz_get_user_attempts: "Tus intentos en cuestionarios",
+  core_calendar_get_action_events_by_timesort: "Calendario",
+};
+console.log("Probando qué permite tu campus (solo lectura, no cambia nada)...\n");
 const results = [];
 const check = async (name, fn) => {
   try {
@@ -66,7 +76,13 @@ await check("core_calendar_get_action_events_by_timesort", async () => {
   return `${ev.length} eventos en 30 días`;
 });
 
-for (const r of results) console.log(`${r.ok ? "OK  " : "FALLA"}  ${r.name}\n       ${r.detail}`);
+for (const r of results) {
+  console.log(`${r.ok ? "OK   " : "FALLA"}  ${LABEL[r.name] ?? r.name}  (${r.name})\n       ${r.detail}`);
+}
 const failed = results.filter((r) => !r.ok).length;
-console.log(failed ? `\n${failed} función(es) no disponible(s). El conector degrada esas herramientas.` : "\nTodo disponible.");
+console.log(
+  failed
+    ? `\n${failed} consulta(s) no están disponibles en tu campus. Las herramientas que las usan van a mostrar «desconocido»; el resto funciona igual.`
+    : "\nTodo disponible: el conector puede usar las 7 consultas que necesita.",
+);
 process.exit(failed ? 2 : 0);

@@ -6,6 +6,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { MoodleClient, MoodleError } from "./moodle.js";
 import { createOAuth, type HttpResult, type OAuth } from "./oauth.js";
 import { createServer } from "./tools.js";
+import { homePage } from "./pages.js";
 
 export interface RemoteConfig {
   moodleUrl: string;
@@ -150,7 +151,8 @@ export function createHandler(config: RemoteConfig): (request: Request) => Promi
     const method = request.method;
 
     if (path === "/") {
-      return new Response("moodle-mcp (solo lectura)\n", { headers: { "content-type": "text/plain; charset=utf-8" } });
+      if (method !== "GET" && method !== "HEAD") return new Response("Método no permitido", { status: 405, headers: { allow: "GET" } });
+      return toResponse(homePage(config.publicUrl));
     }
 
     if (method === "GET" && (path === "/.well-known/oauth-protected-resource" || path === "/.well-known/oauth-protected-resource/mcp")) {

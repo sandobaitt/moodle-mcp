@@ -263,7 +263,7 @@ test("consentimiento: la página escapa el nombre del cliente y no se puede embe
   assert.ok(c.html.includes("&lt;script&gt;"));
   assert.ok(c.html.includes("claude.ai")); // muestra a dónde volverá
   // advertencia contra el phishing de consentimiento (link enviado por otra persona)
-  assert.match(c.html, /acabás de tocar «Conectar» en Claude/);
+  assert.match(c.html, /recién tocaste «Conectar» en Claude/);
   assert.match(c.html, /no está verificado/);
   assert.equal(c.res.headers.get("x-frame-options"), "DENY");
   assert.match(c.res.headers.get("content-security-policy"), /frame-ancestors 'none'/);

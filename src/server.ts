@@ -33,4 +33,4 @@ try {
 
 // stdout es el canal MCP: todo log va a stderr y nunca incluye el token.
 await createServer(client, tz).connect(new StdioServerTransport());
-console.error("moodle-readonly listo (solo lectura).");
+console.error("moodle-mcp listo (solo lectura).");

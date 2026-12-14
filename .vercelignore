@@ -6,3 +6,6 @@ test/
 scripts/
 *.zip
 CLAUDE.md
+.impeccable/
+PRODUCT.md
+DESIGN.md
