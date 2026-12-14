@@ -70,8 +70,12 @@ Revisión de código, dependencias, historial de git y ~40 requests contra la in
 1. **`estado_entrega` por HTTP:** el 2026-12-14, desde Claude Duet, respondieron con datos reales
    `diagnostico` (las 7 funciones disponibles, Moodle 4.5.8+), `listar_cursos` (6 cursos),
    `cuestionarios` (3), `proximas_entregas` y `calendario` (vacíos: no había nada en 90 días).
-   `estado_entrega` falló porque el agente usó el número del enlace del campus (`cmid`) y no había forma
-   de encontrar tareas viejas; ahora acepta ese número y busca por nombre. Falta volver a probarla.
+   `estado_entrega` buscando por nombre también respondió bien (después de agregar la búsqueda por
+   nombre y el número del enlace del campus): las 6 herramientas quedan probadas desde Duet.
+   Detalle visto: en materias compartidas entre carreras, la docente puede dejar visibles las tareas de
+   todas las comisiones, y las ajenas figuran como «pendiente». Para el campus son tareas del
+   estudiante, así que el conector no las filtra (podría ocultar una propia): el agente distingue la
+   comisión por el nombre.
    Sigue pendiente ver en los logs la causa del primer `POST /mcp` que da 400 en cada conexión.
 2. **Agentes que avisan solos:** **Claude Duet funciona** con este conector personalizado (probado el
    2026-12-14, ver punto 1). Falta probar las tareas programadas de ChatGPT, que según su
