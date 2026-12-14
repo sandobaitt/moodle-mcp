@@ -76,7 +76,7 @@ function htmlPage(title: string, inner: string, status = 200): HttpResult {
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:30rem;margin:3rem auto;padding:0 1rem;color:#1a1a1a}
 input,button{font:inherit;padding:.6rem;width:100%;box-sizing:border-box;margin:.4rem 0}
-button{cursor:pointer}.deny{background:#fff;border:1px solid #888}.err{color:#b00020}code{background:#f2f2f2;padding:0 .3rem}</style>
+button{cursor:pointer}.deny{background:#fff;border:1px solid #888}.err{color:#b00020}.warn{border-left:4px solid #b00020;padding-left:.8rem}code{background:#f2f2f2;padding:0 .3rem}</style>
 </head><body>${inner}</body></html>`;
   return { status, headers: PAGE_HEADERS, body };
 }
@@ -345,9 +345,12 @@ export function createOAuth(cfg: OAuthConfig) {
     return htmlPage(
       "Autorizar conexión",
       `<h1>Autorizar conexión</h1>
-<p><strong>${escapeHtml(clientName)}</strong> quiere leer tus entregas, cuestionarios y calendario de Moodle (solo lectura).</p>
+<p><strong>${escapeHtml(clientName)}</strong> quiere leer tus entregas, cuestionarios y calendario de Moodle (solo lectura).
+El nombre lo informa el propio cliente y no está verificado.</p>
 <p>Al aprobar, volverás a: <code>${escapeHtml(host)}</code></p>
-<p>Si no iniciaste esta conexión, rechazá.</p>
+<p class="warn"><strong>Aprobá solo si vos acabás de tocar «Conectar» en Claude.</strong>
+Si llegaste por un link que te mandó otra persona, rechazá: podría estar intentando conectar
+<em>su</em> cuenta a tus datos. Nunca le pases tu clave a nadie.</p>
 ${error ? `<p class="err">${escapeHtml(error)}</p>` : ""}
 <form method="post" action="/authorize" autocomplete="off">
 <input type="hidden" name="req" value="${escapeHtml(reqToken)}">

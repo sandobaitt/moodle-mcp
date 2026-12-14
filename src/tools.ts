@@ -324,7 +324,6 @@ export function createServer(client: MoodleClient, tz: string): McpServer {
         return json({
           sitio: clean(info.sitename),
           version_moodle: clean(info.release ?? "", 60),
-          usuario: clean(info.fullname),
           funciones_necesarias: Object.fromEntries(
             READ_ONLY_FUNCTIONS.map((f) => [f, available.has(f)]),
           ),

@@ -91,6 +91,9 @@ test("listar_cursos y diagnostico con forma real", async () => {
   const d = parse(await call("diagnostico"));
   assert.equal(d.version_moodle, "4.5.8+ (Build: 20251219)");
   assert.ok(Object.values(d.funciones_necesarias).every(Boolean));
+  // no manda el nombre de la persona al modelo
+  assert.equal(d.usuario, undefined);
+  assert.ok(!JSON.stringify(d).includes("Alumno Ficticio"));
 });
 
 test("calendario con forma real no devuelve la descripción del evento", async () => {
