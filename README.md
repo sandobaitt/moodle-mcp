@@ -174,7 +174,7 @@ servidor no conoce: agregala en Vercel con la variable `EXTRA_REDIRECT_URIS`
 | Mis cursos | Tus cursos activos |
 | Próximas entregas | Tareas con fecha límite cercana y si las entregaste (también las grupales), más las vencidas sin entregar de las últimas dos semanas |
 | Cuestionarios | Cuestionarios que abren o cierran pronto y tus intentos |
-| Estado de una entrega | Cómo está una tarea puntual |
+| Estado de una entrega | Cómo está cualquier tarea, de cualquier fecha: la busca por nombre o por el número del enlace del campus |
 | Calendario | Eventos del calendario de Moodle que esperan una acción tuya |
 | Diagnóstico del conector | Qué consultas permite tu campus, para cuando algo no anda |
 

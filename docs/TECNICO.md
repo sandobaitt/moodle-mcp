@@ -52,7 +52,7 @@ o definí `MOODLE_URL` y `MOODLE_TOKEN` en el entorno del comando (el campo `env
 | `listar_cursos` | Mis cursos | Tus cursos (por defecto, solo los activos) |
 | `proximas_entregas` | Próximas entregas | Tareas con fecha límite en los próximos N días y su estado de entrega (individual o grupal); incluye vencidas sin entregar de los últimos 14 días |
 | `cuestionarios` | Cuestionarios | Cuestionarios que abren o cierran pronto, o abiertos sin cierre, con tus intentos |
-| `estado_entrega` | Estado de una entrega | Estado de una tarea puntual |
+| `estado_entrega` | Estado de una entrega | Estado de cualquier tarea: la busca por `nombre` (palabras de la tarea o la materia, sin importar tildes) o por `id_tarea` (id de la tarea o número del enlace del campus, `cmid`). Con varias coincidencias devuelve hasta 10 |
 | `calendario` | Calendario | Eventos con acción pendiente del calendario de Moodle |
 | `diagnostico` | Diagnóstico del conector | Qué consultas de la API permite tu campus para tu token |
 

@@ -70,7 +70,8 @@ Revisión de código, dependencias, historial de git y ~40 requests contra la in
 1. **`estado_entrega` por HTTP:** el 2026-12-14, desde Claude Duet, respondieron con datos reales
    `diagnostico` (las 7 funciones disponibles, Moodle 4.5.8+), `listar_cursos` (6 cursos),
    `cuestionarios` (3), `proximas_entregas` y `calendario` (vacíos: no había nada en 90 días).
-   `estado_entrega` no se llamó porque no había tareas próximas; falta probarla con el id de una tarea.
+   `estado_entrega` falló porque el agente usó el número del enlace del campus (`cmid`) y no había forma
+   de encontrar tareas viejas; ahora acepta ese número y busca por nombre. Falta volver a probarla.
    Sigue pendiente ver en los logs la causa del primer `POST /mcp` que da 400 en cada conexión.
 2. **Agentes que avisan solos:** **Claude Duet funciona** con este conector personalizado (probado el
    2026-12-14, ver punto 1). Falta probar las tareas programadas de ChatGPT, que según su

@@ -5,6 +5,7 @@ import {
   MoodleError,
   READ_ONLY_FUNCTIONS,
   mapLimit,
+  type Assignment,
   type Course,
 } from "./moodle.js";
 
@@ -60,7 +61,8 @@ const FAIL_HINT: Record<string, string> = {
     "El token de Moodle no es válido o venció. Generá uno nuevo con `npm run token -- --force` y actualizalo donde corre el conector.",
   accessexception:
     "El campus no permite esta consulta para tu token. La herramienta `diagnostico` muestra qué funciones están habilitadas.",
-  invalidrecord: "No existe ese elemento o no tenés acceso. Para ver los ids de tus tareas usá `proximas_entregas`.",
+  invalidrecord:
+    "No existe ese elemento o no tenés acceso. Para encontrar una tarea, usá `estado_entrega` con `nombre` o mirá `proximas_entregas`.",
   blocked: "El conector bloqueó la consulta porque no es de solo lectura.",
 };
 
@@ -75,6 +77,9 @@ function fail(client: MoodleClient, e: unknown) {
     content: [{ type: "text" as const, text: `${hint} (Detalle: ${code}: ${client.scrub(raw)})` }],
   };
 }
+
+/** Minúsculas y sin tildes, para buscar por nombre. */
+const normalize = (s: string): string => s.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
 
 const MODULE_LABEL: Record<string, string> = { assign: "tarea", quiz: "cuestionario", forum: "foro", lesson: "lección" };
 
@@ -280,23 +285,95 @@ export function createServer(client: MoodleClient, tz: string): McpServer {
     {
       title: "Estado de una entrega",
       description:
-        "Estado de la entrega del estudiante para una tarea puntual: entregada, borrador, pendiente o desconocido, " +
-        "si es grupal, si está calificada y si tiene prórroga. Necesita el id que devuelve `proximas_entregas`.",
+        "Estado de la entrega del estudiante para una tarea, de cualquier fecha: entregada, borrador, pendiente o " +
+        "desconocido, si es grupal, si está calificada y si tiene prórroga. Buscala por `nombre` (palabras del " +
+        "nombre de la tarea o de la materia) o por `id_tarea`: sirve el id de `proximas_entregas` o el número del " +
+        "enlace de la tarea en el campus (view.php?id=...). Si hay varias coincidencias, devuelve hasta 10." +
+        DATA_NOTE,
       inputSchema: {
-        id_tarea: z.number().int().positive().describe("Id de la tarea, tal como lo devuelve proximas_entregas"),
+        id_tarea: z
+          .number()
+          .int()
+          .positive()
+          .optional()
+          .describe("Id de la tarea (de proximas_entregas) o el número del enlace de la tarea en el campus"),
+        nombre: z
+          .string()
+          .trim()
+          .min(2)
+          .max(100)
+          .optional()
+          .describe("Palabras del nombre de la tarea o de la materia, por ejemplo «TP 2 Probabilidad»"),
       },
       annotations: READ_ONLY,
     },
-    async ({ id_tarea }) => {
+    async ({ id_tarea, nombre }) => {
+      if (id_tarea === undefined && !nombre) {
+        return { isError: true, content: [{ type: "text" as const, text: "Indicá `nombre` o `id_tarea`." }] };
+      }
       try {
-        const s = await client.submissionStatus(id_tarea);
+        const courses = await client.courses();
+        const assignments = await client.assignments(courses);
+        const describe = async (a: Assignment) => {
+          const s = await client.submissionStatus(a.id);
+          return {
+            id_tarea: a.id,
+            curso: clean(a.courseName),
+            nombre: clean(a.name),
+            vence: formatDate(a.duedate, tz),
+            estado: SUBMISSION_LABEL[s.status] ?? s.status,
+            grupal: s.team,
+            calificada: s.graded,
+            estado_calificacion: clean(s.gradingstatus, 60),
+            prorroga_hasta: s.extensionduedate ? formatDate(s.extensionduedate, tz) : null,
+          };
+        };
+
+        let matches: Assignment[];
+        if (id_tarea !== undefined) {
+          // primero el id de la tarea; si no, el número del enlace del campus (id de la actividad)
+          const hit = assignments.find((a) => a.id === id_tarea) ?? assignments.find((a) => a.cmid === id_tarea);
+          if (!hit) {
+            const s = await client.submissionStatus(id_tarea);
+            return json({
+              id_tarea,
+              estado: SUBMISSION_LABEL[s.status] ?? s.status,
+              grupal: s.team,
+              calificada: s.graded,
+              estado_calificacion: clean(s.gradingstatus, 60),
+              prorroga_hasta: s.extensionduedate ? formatDate(s.extensionduedate, tz) : null,
+            });
+          }
+          matches = [hit];
+        } else {
+          const words = normalize(nombre ?? "").split(/\s+/).filter(Boolean);
+          matches = assignments
+            .filter((a) => {
+              const text = normalize(`${clean(a.name)} ${clean(a.courseName)}`);
+              return words.every((w) => text.includes(w));
+            })
+            .sort((x, y) => y.duedate - x.duedate);
+        }
+
+        if (matches.length === 0) {
+          return json({
+            cantidad: 0,
+            nota: `No encontré tareas que coincidan con «${clean(nombre, 100)}». Probá con menos palabras o con el nombre de la materia.`,
+          });
+        }
+        if (matches.length === 1) return json(await describe(matches[0]));
+        const shown = matches.slice(0, 10);
+        const tareas = await mapLimit(shown, 4, (a) =>
+          describe(a).catch(() => ({ id_tarea: a.id, curso: clean(a.courseName), nombre: clean(a.name), estado: "desconocido" })),
+        );
         return json({
-          id_tarea,
-          estado: SUBMISSION_LABEL[s.status] ?? s.status,
-          grupal: s.team,
-          calificada: s.graded,
-          estado_calificacion: clean(s.gradingstatus, 60),
-          prorroga_hasta: s.extensionduedate ? formatDate(s.extensionduedate, tz) : null,
+          zona_horaria: tz,
+          cantidad: matches.length,
+          nota:
+            matches.length > shown.length
+              ? `Hay ${matches.length} coincidencias; muestro las ${shown.length} más recientes. Afiná la búsqueda para ver otras.`
+              : "Hay varias coincidencias, de la más reciente a la más vieja.",
+          tareas,
         });
       } catch (e) {
         return fail(client, e);

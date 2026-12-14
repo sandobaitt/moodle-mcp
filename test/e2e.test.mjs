@@ -129,6 +129,31 @@ test("estado_entrega", async () => {
   assert.equal(r.calificada, false);
 });
 
+test("estado_entrega acepta el número del enlace del campus (cmid)", async () => {
+  const r = parse(await call("estado_entrega", { id_tarea: 1004 }));
+  assert.equal(r.id_tarea, 104);
+  assert.equal(r.estado, "entregada");
+  assert.equal(r.nombre, "TP -1 vencido y entregado");
+});
+
+test("estado_entrega busca por nombre, sin importar tildes ni fecha", async () => {
+  // una sola coincidencia, vencida hace 40 días (fuera de proximas_entregas)
+  const uno = parse(await call("estado_entrega", { nombre: "MUY vencído" }));
+  assert.equal(uno.id_tarea, 107);
+  assert.ok("estado" in uno);
+  // por materia: varias, de la más reciente a la más vieja
+  const varias = parse(await call("estado_entrega", { nombre: "desarrollo tp" }));
+  assert.ok(varias.cantidad > 1);
+  const ts = varias.tareas.map((t) => t.id_tarea);
+  assert.ok(ts.includes(104) && ts.includes(106));
+  // ninguna
+  const nada = parse(await call("estado_entrega", { nombre: "zzz inexistente" }));
+  assert.equal(nada.cantidad, 0);
+  // sin parámetros
+  const vacio = await call("estado_entrega", {});
+  assert.equal(vacio.isError, true);
+});
+
 test("calendario ordenado por fecha", async () => {
   const r = parse(await call("calendario", { dias: 30 }));
   assert.deepEqual(r.eventos.map((e) => e.id), [302, 301]);
