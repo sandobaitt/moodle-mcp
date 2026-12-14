@@ -1,63 +1,63 @@
 {
  "schemaVersion": 2,
- "generatedAt": "2026-12-14T17:06:50.116031+00:00",
+ "generatedAt": "2026-12-14T19:01:37.210172+00:00",
  "title": "Design System: moodle-mcp",
  "extensions": {
   "colorMeta": {
-   "accent": {
+   "topo-line": {
     "role": "primary",
-    "displayName": "Azul de acción",
+    "displayName": "Naranja de curvas de nivel",
     "tonalRamp": [
-     "#0b2550",
-     "#123a7a",
-     "#174fa6",
-     "#1d5fc4",
-     "#4a80d6",
-     "#7ea4e3",
-     "#b4caf0",
-     "#e3ecfa"
+     "#5a2206",
+     "#8a3a0c",
+     "#b85314",
+     "#f07a28",
+     "#f59a5c",
+     "#f8b88c",
+     "#fbd5ba",
+     "#fdeee3"
     ]
    },
-   "bg": {
+   "bg-2": {
     "role": "neutral",
-    "displayName": "Fondo frío",
+    "displayName": "Durazno de fondo",
     "tonalRamp": [
-     "#18202b",
-     "#2b333e",
-     "#556070",
-     "#8a95a3",
-     "#b9c1cb",
-     "#d9dee5",
-     "#eaedf1",
-     "#f2f4f7"
+     "#1d191a",
+     "#3a3233",
+     "#5d5456",
+     "#8a7f81",
+     "#ddd3d4",
+     "#ffdcc0",
+     "#ffe9d6",
+     "#fff4ea"
     ]
    },
-   "warn-bg": {
-    "role": "tertiary",
-    "displayName": "Ámbar de advertencia",
+   "button": {
+    "role": "secondary",
+    "displayName": "Negro de acción",
     "tonalRamp": [
-     "#3a2700",
-     "#5a3c00",
-     "#7d5600",
-     "#a87600",
-     "#d29a1f",
-     "#ecc36a",
-     "#f8e2ad",
-     "#fff7e1"
+     "#151213",
+     "#2e292a",
+     "#4a4344",
+     "#6b6264",
+     "#a39a9c",
+     "#d2cccd",
+     "#ece8e9",
+     "#f6eeea"
     ]
    },
    "ok": {
-    "role": "secondary",
+    "role": "tertiary",
     "displayName": "Verde de permiso",
     "tonalRamp": [
      "#0b3a20",
      "#12552f",
      "#1b7a43",
      "#2d9a5a",
-     "#5fcf8e",
+     "#6fd39a",
      "#93dfb2",
      "#c6efd6",
-     "#eaf8f0"
+     "#e6f2ea"
     ]
    }
   },
@@ -82,25 +82,36 @@
   "shadows": [
    {
     "name": "card",
-    "value": "0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.08)",
-    "purpose": "Única elevación: la tarjeta."
+    "value": "0 2px 4px rgba(120,40,0,.08), 0 24px 60px rgba(160,60,10,.22)",
+    "purpose": "La tarjeta flota sobre el mapa."
+   },
+   {
+    "name": "button",
+    "value": "0 6px 16px rgba(0,0,0,.18)",
+    "purpose": "Botón principal."
    }
   ],
   "motion": [
    {
-    "name": "state",
-    "value": "background-color .15s ease-out",
-    "purpose": "Hover de botones; se desactiva con reduced-motion."
+    "name": "relieve",
+    "value": "1.8s cubic-bezier(.16,1,.3,1)",
+    "purpose": "Entrada del mapa (opacidad y escala)."
+   },
+   {
+    "name": "deriva",
+    "value": "70s ease-in-out infinite alternate",
+    "purpose": "Deriva lenta del mapa; quieto con reduced-motion."
+   },
+   {
+    "name": "press",
+    "value": "transform .15s ease-out",
+    "purpose": "Botones al presionar."
    }
   ],
   "breakpoints": [
    {
     "name": "compact",
     "value": "30rem"
-   },
-   {
-    "name": "buttons-row",
-    "value": "26rem"
    }
   ]
  },
@@ -109,73 +120,51 @@
    "name": "Botón primario",
    "kind": "button",
    "refersTo": "button-primary",
-   "description": "Autorizar: la única acción en color.",
+   "description": "Autorizar: píldora negra a todo el ancho.",
    "html": "<button class=\"ds-btn-primary\">Autorizar</button>",
-   "css": ":host{--accent:#1d5fc4;--accent-hover:#174fa6;--text:#18202b;--muted:#556070;--line:#d9dee5;--soft:#f6f8fa;--card:#fff;--ok:#1b7a43;--warn-bg:#fff7e1;--warn-line:#ecc36a;--warn-text:#5a3c00}.ds-btn-primary{background:var(--accent);color:#fff;border:1px solid transparent;border-radius:8px;padding:.72rem 1rem;font:600 1rem system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease-out}.ds-btn-primary:hover{background:var(--accent-hover)}.ds-btn-primary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+   "css": ":host{--card:#fff;--text:#1d191a;--muted:#5d5456;--line:#ddd3d4;--btn:#151213;--btn-hover:#2e292a;--ok:#1b7a43;--chip:#e6f2ea}.ds-btn-primary{background:var(--btn);color:#fff;border:1.5px solid transparent;border-radius:999px;padding:.85rem 1.25rem;font:650 1rem system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.18);transition:background-color .15s ease-out,transform .15s ease-out}.ds-btn-primary:hover{background:var(--btn-hover)}.ds-btn-primary:active{transform:scale(.98)}"
   },
   {
    "name": "Botón secundario",
    "kind": "button",
    "refersTo": "button-secondary",
-   "description": "Rechazar: contorneado.",
+   "description": "Rechazar: píldora contorneada.",
    "html": "<button class=\"ds-btn-secondary\">Rechazar</button>",
-   "css": ":host{--accent:#1d5fc4;--accent-hover:#174fa6;--text:#18202b;--muted:#556070;--line:#d9dee5;--soft:#f6f8fa;--card:#fff;--ok:#1b7a43;--warn-bg:#fff7e1;--warn-line:#ecc36a;--warn-text:#5a3c00}.ds-btn-secondary{background:transparent;color:var(--text);border:1px solid #9aa3ae;border-radius:8px;padding:.72rem 1rem;font:600 1rem system-ui,sans-serif;cursor:pointer}.ds-btn-secondary:hover{background:var(--soft)}.ds-btn-secondary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+   "css": ":host{--card:#fff;--text:#1d191a;--muted:#5d5456;--line:#ddd3d4;--btn:#151213;--btn-hover:#2e292a;--ok:#1b7a43;--chip:#e6f2ea}.ds-btn-secondary{background:transparent;color:var(--text);border:1.5px solid var(--line);border-radius:999px;padding:.85rem 1.25rem;font:650 1rem system-ui,sans-serif;cursor:pointer}"
   },
   {
-   "name": "Campo de clave",
-   "kind": "input",
-   "refersTo": "input-password",
-   "description": "Clave del dueño con ayuda de una línea.",
-   "html": "<label class=\"ds-label\">Clave del dueño<span class=\"ds-hint\">La OWNER_PASSPHRASE que cargaste en Vercel.</span><input class=\"ds-input\" type=\"password\"></label>",
-   "css": ":host{--accent:#1d5fc4;--accent-hover:#174fa6;--text:#18202b;--muted:#556070;--line:#d9dee5;--soft:#f6f8fa;--card:#fff;--ok:#1b7a43;--warn-bg:#fff7e1;--warn-line:#ecc36a;--warn-text:#5a3c00}.ds-label{display:block;font:600 1rem system-ui,sans-serif;color:var(--text)}.ds-hint{display:block;font:400 .875rem system-ui,sans-serif;color:var(--muted);margin:.15rem 0 .5rem}.ds-input{display:block;width:100%;box-sizing:border-box;font:1rem system-ui,sans-serif;border:1px solid #9aa3ae;border-radius:8px;padding:.7rem .8rem}.ds-input:focus-visible{outline:2px solid var(--accent);outline-offset:0}"
-  },
-  {
-   "name": "Insignia Solo lectura",
-   "kind": "chip",
-   "refersTo": "badge-readonly",
-   "description": "Recuerda en cada página que el conector solo lee.",
-   "html": "<span class=\"ds-badge\">Solo lectura</span>",
-   "css": ":host{--accent:#1d5fc4;--accent-hover:#174fa6;--text:#18202b;--muted:#556070;--line:#d9dee5;--soft:#f6f8fa;--card:#fff;--ok:#1b7a43;--warn-bg:#fff7e1;--warn-line:#ecc36a;--warn-text:#5a3c00}.ds-badge{display:inline-flex;font:600 .8125rem system-ui,sans-serif;color:var(--ok);background:#e6f2eb;padding:.2rem .55rem;border-radius:999px}"
-  },
-  {
-   "name": "Destino",
-   "kind": "custom",
-   "description": "A dónde vuelve la aprobación; el dato que frena un phishing.",
-   "html": "<div class=\"ds-dest\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg><div><span>Al aprobar volvés a</span><strong>claude.ai</strong></div></div>",
-   "css": ":host{--accent:#1d5fc4;--accent-hover:#174fa6;--text:#18202b;--muted:#556070;--line:#d9dee5;--soft:#f6f8fa;--card:#fff;--ok:#1b7a43;--warn-bg:#fff7e1;--warn-line:#ecc36a;--warn-text:#5a3c00}.ds-dest{display:flex;align-items:center;gap:.75rem;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem;color:var(--muted);font-family:system-ui,sans-serif}.ds-dest span{display:block;font-size:.875rem}.ds-dest strong{display:block;color:var(--text);font-size:1.125rem;font-weight:700}"
-  },
-  {
-   "name": "Advertencia",
-   "kind": "card",
-   "description": "Aviso ámbar contra links enviados por terceros.",
-   "html": "<div class=\"ds-warn\"><strong>Aprobá solo si recién tocaste «Conectar» en Claude.</strong> Si alguien te mandó este link, rechazá.</div>",
-   "css": ":host{--accent:#1d5fc4;--accent-hover:#174fa6;--text:#18202b;--muted:#556070;--line:#d9dee5;--soft:#f6f8fa;--card:#fff;--ok:#1b7a43;--warn-bg:#fff7e1;--warn-line:#ecc36a;--warn-text:#5a3c00}.ds-warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-text);border-radius:10px;padding:.8rem .9rem;font:.9375rem/1.5 system-ui,sans-serif}"
+   "name": "Insignia solo lectura",
+   "kind": "badge",
+   "refersTo": "chip-readonly",
+   "description": "Recuerda que el conector no modifica nada.",
+   "html": "<span class=\"ds-chip\">Solo lectura</span>",
+   "css": ":host{--card:#fff;--text:#1d191a;--muted:#5d5456;--line:#ddd3d4;--btn:#151213;--btn-hover:#2e292a;--ok:#1b7a43;--chip:#e6f2ea}.ds-chip{display:inline-flex;font:650 .75rem system-ui,sans-serif;color:var(--ok);background:var(--chip);padding:.18rem .55rem;border-radius:999px}"
   }
  ],
  "narrative": {
-  "northStar": "La pantalla de autorización estándar, bien hecha",
-  "overview": "Patrón conocido de GitHub o Google, ejecutado con cuidado: quién pide, qué puede y qué no, y a dónde vuelve, entendible en cinco segundos. Sin JavaScript ni recursos externos; claro y oscuro según el sistema. No imita a Claude ni a Moodle.",
+  "northStar": "Una tarjeta clara sobre un mapa naranja de curvas de nivel",
+  "overview": "El fondo topográfico da identidad; la tarjeta conserva el orden de una pantalla de autorización: quién pide, qué puede y qué no, a dónde vuelve. Para cualquier agente MCP. Sin JavaScript ni recursos externos; claro y oscuro según el sistema.",
   "keyCharacteristics": [
-   "Una sola acción en color",
-   "Permisos con lo que sí y lo que no",
-   "Destino siempre visible",
-   "Avisos tintados con borde de 1 px"
+   "Curvas de nivel naranjas con curvas maestras",
+   "Ícono en círculo negro",
+   "Botones en píldora",
+   "Destino siempre visible"
   ],
   "rules": [
    {
-    "name": "Una sola acción en color",
-    "body": "Solo Autorizar lleva el azul de acción.",
-    "section": "colors"
-   },
-   {
-    "name": "El ámbar es para advertir",
-    "body": "Solo la advertencia contra links ajenos y el bloqueo.",
+    "name": "El naranja es del fondo",
+    "body": "Dentro de la tarjeta el naranja solo está en enlaces; la acción es negra.",
     "section": "colors"
    },
    {
     "name": "AA o nada",
     "body": "Todo texto ≥4,5:1, también en hover y en oscuro.",
     "section": "colors"
+   },
+   {
+    "name": "Solo se mueve el fondo",
+    "body": "Con transform y opacity; quieto con reduced-motion.",
+    "section": "motion"
    }
   ],
   "dos": [
@@ -184,7 +173,7 @@
    "Escapar todo texto del cliente"
   ],
   "donts": [
-   "Imitar a Claude, Moodle o una facultad",
+   "Usar el logo de Moodle o imitar a un agente de IA",
    "Agregar JS, fuentes o imágenes externas",
    "Dar foco automático a la clave en la primera carga"
   ]

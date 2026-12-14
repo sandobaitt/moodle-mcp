@@ -15,8 +15,32 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { consentPage as renderConsent, messagePage, type Page } from "./pages.js";
 
 export const SCOPE = "moodle:read";
-const CLAUDE_CALLBACK = "https://claude.ai/api/mcp/auth_callback";
+// Direcciones de regreso de clientes MCP conocidos, tomadas de su documentación. Cualquier otra se agrega con
+// EXTRA_REDIRECT_URIS. Los clientes de escritorio y de terminal (Claude Code, Cursor, VS Code, Gemini CLI, ...)
+// también usan loopback (http://localhost o 127.0.0.1 en cualquier puerto).
+const KNOWN_REDIRECTS: Record<string, string> = {
+  "https://claude.ai/api/mcp/auth_callback": "Claude",
+  "https://chatgpt.com/connector_platform_oauth_redirect": "ChatGPT",
+  "https://vscode.dev/redirect": "VS Code",
+  "https://insiders.vscode.dev/redirect": "VS Code Insiders",
+  "cursor://anysphere.cursor-mcp/oauth/callback": "Cursor",
+};
+// ChatGPT usa una dirección por conector si el servidor no anuncia RFC 9207 (lo anunciamos, pero se acepta igual).
+const CHATGPT_PER_CONNECTOR = /^https:\/\/chatgpt\.com\/connector\/oauth\/[A-Za-z0-9_-]{1,128}$/;
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+function isLoopback(u: URL): boolean {
+  return u.protocol === "http:" && LOOPBACK_HOSTS.has(u.hostname);
+}
+
+/** Cómo se muestra el destino en la pantalla de aprobación: siempre el host real, y el nombre si es conocido. */
+export function describeRedirect(uri: string): string {
+  const u = new URL(uri);
+  if (isLoopback(u)) return `una app en esta computadora (${u.host})`;
+  const known = KNOWN_REDIRECTS[uri] ?? (CHATGPT_PER_CONNECTOR.test(uri) ? "ChatGPT" : undefined);
+  if (u.protocol !== "https:") return known ? `${known} (app de escritorio)` : u.protocol.replace(":", "");
+  return known ? `${u.host} (${known})` : u.host;
+}
 
 const ACCESS_TTL = 3600; // 1 h
 const REFRESH_TTL = 30 * 86_400; // 30 días
@@ -57,12 +81,13 @@ function safeEqual(a: Buffer, b: Buffer): boolean {
 
 const toHttp = (p: Page): HttpResult => ({ status: p.status, headers: p.headers, body: p.body });
 
-const RESTART = "Volvé a Claude y tocá «Conectar» de nuevo. Si sigue pasando, quitá el conector y agregalo otra vez.";
+const RESTART =
+  "Volvé a tu agente de IA (Claude, ChatGPT, Cursor u otro) y conectá de nuevo. Si sigue pasando, quitá el conector y agregalo otra vez.";
 
 export function createOAuth(cfg: OAuthConfig) {
   const now = cfg.now ?? (() => Math.floor(Date.now() / 1000));
   const resource = `${cfg.publicUrl}/mcp`;
-  const fixedRedirects = new Set([CLAUDE_CALLBACK, ...(cfg.extraRedirectUris ?? [])]);
+  const fixedRedirects = new Set([...Object.keys(KNOWN_REDIRECTS), ...(cfg.extraRedirectUris ?? [])]);
   const allowLoopback = cfg.allowLoopback ?? true;
   const failures: number[] = []; // marcas de tiempo (ms) de intentos fallidos de clave, por instancia
 
@@ -102,8 +127,28 @@ export function createOAuth(cfg: OAuthConfig) {
       return false;
     }
     if (u.hash || u.username || u.password) return false;
-    if (fixedRedirects.has(uri)) return true;
-    return allowLoopback && u.protocol === "http:" && LOOPBACK_HOSTS.has(u.hostname);
+    if (fixedRedirects.has(uri) || CHATGPT_PER_CONNECTOR.test(uri)) return true;
+    return allowLoopback && isLoopback(u);
+  }
+
+  /** ¿La redirect_uri pedida es una de las registradas? En loopback el puerto puede cambiar (RFC 8252 §7.3). */
+  function isRegistered(registered: string[], uri: string): boolean {
+    if (registered.includes(uri)) return true;
+    let u: URL;
+    try {
+      u = new URL(uri);
+    } catch {
+      return false;
+    }
+    if (!isLoopback(u)) return false;
+    return registered.some((r) => {
+      try {
+        const v = new URL(r);
+        return isLoopback(v) && v.hostname === u.hostname && v.pathname === u.pathname && v.search === u.search;
+      } catch {
+        return false;
+      }
+    });
   }
 
   const oauthError = (status: number, error: string, description: string): HttpResult => ({
@@ -112,8 +157,11 @@ export function createOAuth(cfg: OAuthConfig) {
     json: { error, error_description: description },
   });
 
+  // Toda respuesta de autorización (éxito o error) lleva `iss` (RFC 9207): protege contra la mezcla de
+  // servidores de autorización y es lo que ChatGPT pide para usar su dirección de regreso fija.
   function redirectTo(redirectUri: string, params: Record<string, string | undefined>): HttpResult {
     const u = new URL(redirectUri);
+    u.searchParams.set("iss", cfg.publicUrl);
     for (const [k, v] of Object.entries(params)) if (v !== undefined) u.searchParams.set(k, v);
     return { status: 303, headers: { location: u.toString(), "cache-control": "no-store" } };
   }
@@ -146,6 +194,7 @@ export function createOAuth(cfg: OAuthConfig) {
         code_challenge_methods_supported: ["S256"],
         token_endpoint_auth_methods_supported: ["none"],
         scopes_supported: [SCOPE],
+        authorization_response_iss_parameter_supported: true,
       };
     },
 
@@ -194,7 +243,7 @@ export function createOAuth(cfg: OAuthConfig) {
       const client = open<Sealed & { ru: string[]; n: string }>("client", params.get("client_id"));
       if (!client || !Array.isArray(client.ru)) return errorPage("El enlace está incompleto o pertenece a otra instalación de moodle-mcp.");
       const redirectUri = params.get("redirect_uri");
-      if (!redirectUri || !client.ru.includes(redirectUri) || !isAllowedRedirect(redirectUri)) {
+      if (!redirectUri || !isRegistered(client.ru, redirectUri) || !isAllowedRedirect(redirectUri)) {
         return errorPage("La dirección de regreso no coincide con la que registró la app.");
       }
       // A partir de acá la redirect_uri es de confianza: los errores vuelven al cliente.
@@ -236,7 +285,7 @@ export function createOAuth(cfg: OAuthConfig) {
             400,
             "La solicitud venció",
             "Pasaron más de 10 minutos desde que se abrió la pantalla de aprobación, o el pedido no es válido.",
-            "Volvé a Claude y tocá «Conectar» otra vez.",
+            "Volvé a tu agente de IA e iniciá la conexión otra vez.",
             "warn",
           ),
         );
@@ -255,7 +304,7 @@ export function createOAuth(cfg: OAuthConfig) {
             429,
             "Demasiados intentos",
             "Después de 5 claves incorrectas, esta instancia frena las aprobaciones durante 10 minutos.",
-            "Esperá y volvé a probar desde Claude. Si no fuiste vos, alguien puede estar probando claves: revisá la guía de seguridad del proyecto.",
+            "Esperá y volvé a intentar desde tu agente de IA. Si no fuiste vos, alguien puede estar probando claves: revisá la guía de seguridad del proyecto.",
             "warn",
             { "retry-after": "600" },
           ),
@@ -335,7 +384,7 @@ export function createOAuth(cfg: OAuthConfig) {
   };
 
   function consentPage(clientName: string, redirectUri: string, reqToken: string, error?: string, status = 200): HttpResult {
-    return toHttp(renderConsent(clientName, new URL(redirectUri).host, reqToken, error, status));
+    return toHttp(renderConsent(clientName, describeRedirect(redirectUri), reqToken, error, status));
   }
 }
 

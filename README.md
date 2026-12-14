@@ -1,24 +1,26 @@
 # moodle-mcp
 
-Un conector para que **Claude vea tu Moodle**: qué tenés para entregar, qué cuestionarios abren o
-cierran, qué hay en el calendario y si ya entregaste cada tarea.
+Un servidor [MCP](https://modelcontextprotocol.io) para que **tu agente de IA vea tu Moodle**: qué tenés
+para entregar, qué cuestionarios abren o cierran, qué hay en el calendario y si ya entregaste cada tarea.
+Funciona con cualquier agente que admita servidores MCP remotos, como Claude, ChatGPT, Cursor, VS Code
+o Gemini CLI.
 
 **Es de solo lectura.** No puede entregar, borrar, inscribirse ni enviar nada en el campus.
-No es un producto oficial: no tiene relación con Moodle, con Anthropic ni con ninguna facultad.
+No es un producto oficial: no tiene relación con Moodle, con ninguna empresa de IA ni con ninguna facultad.
 
 Se probó con el campus de UTN FRRe (Moodle 4.5). Debería funcionar en otros campus Moodle que
 permitan usar la app móvil oficial.
 
-## Qué le podés preguntar a Claude
+## Qué le podés preguntar a tu agente
 
 - «¿Qué tengo para entregar esta semana?»
 - «¿Me quedó alguna tarea vencida sin entregar?»
 - «¿Qué cuestionarios cierran en los próximos 10 días y cuántos intentos me quedan?»
 - «¿Ya entregamos el TP grupal de Sistemas Operativos?»
 
-Claude usa estas herramientas, todas de lectura:
+El agente usa estas herramientas, todas de lectura:
 
-| En Claude se ve como | Qué consulta |
+| En tu agente se ve como | Qué consulta |
 |---|---|
 | Mis cursos | Tus cursos activos |
 | Próximas entregas | Tareas con fecha límite cercana y si las entregaste (también las grupales), más las vencidas sin entregar de las últimas dos semanas |
@@ -27,17 +29,17 @@ Claude usa estas herramientas, todas de lectura:
 | Calendario | Eventos del calendario de Moodle que esperan una acción tuya |
 | Diagnóstico del conector | Qué consultas permite tu campus, para cuando algo no anda |
 
-Claude **no** recibe las consignas, tus notas, tus archivos ni tu nombre: solo nombres de cursos y
+El agente **no** recibe las consignas, tus notas, tus archivos ni tu nombre: solo nombres de cursos y
 actividades, fechas y estados.
 
 ## Cómo funciona
 
 Cada persona arma **su propia copia** del conector (una «instancia»), con su propio acceso al campus.
 Vive gratis en [Vercel](https://vercel.com), un servicio que mantiene el conector encendido en
-internet para que Claude lo encuentre desde la web, la app de escritorio o el celular.
+internet para que tu agente lo encuentre desde la web, la app de escritorio, el editor o el celular.
 
-Cuando lo conectás, Claude te muestra una pantalla de aprobación de tu instancia y vos escribís una
-clave que solo sabés vos. Sin esa clave, nadie puede conectarse aunque conozca la dirección.
+Cuando lo conectás, se abre una pantalla de aprobación de tu instancia y vos escribís una clave que
+solo sabés vos. Sin esa clave, nadie puede conectarse aunque conozca la dirección.
 
 ## Qué necesitás
 
@@ -45,7 +47,7 @@ clave que solo sabés vos. Sin esa clave, nadie puede conectarse aunque conozca 
 - Una cuenta de [GitHub](https://github.com) y una de [Vercel](https://vercel.com) (el plan gratuito alcanza).
   Te conviene activar la verificación en dos pasos en las dos.
 - [Node.js](https://nodejs.org) 22 o más nuevo instalado en tu computadora.
-- Una cuenta de Claude que permita agregar conectores personalizados.
+- Un agente de IA que permita agregar servidores MCP remotos («conectores personalizados» en algunas apps).
 - Unos 20 minutos. No hace falta saber programar: son comandos para copiar y pegar.
 
 ## Guía paso a paso
@@ -104,15 +106,33 @@ Después andá a **Deployments**, abrí el último y tocá **Redeploy**: los dat
 en un despliegue nuevo.
 
 Para comprobar que quedó bien, abrí `https://<tu-proyecto>.vercel.app` en el navegador. Tenés que ver
-la página «Esta es una instancia privada de moodle-mcp» con la dirección para pegar en Claude.
+la página «Esta es una instancia privada» con la dirección del servidor MCP.
 
-### 4. Conectalo en Claude
+### 4. Conectalo a tu agente
 
-1. En Claude, andá a **Configuración → Conectores → Agregar conector personalizado**.
-2. Pegá la dirección que muestra tu página: `https://<tu-proyecto>.vercel.app/mcp`.
-3. Tocá **Conectar**. Se abre la pantalla de aprobación de tu instancia: escribí tu
-   `OWNER_PASSPHRASE` y tocá **Autorizar**.
-4. Listo. En un chat nuevo, preguntale a Claude qué tenés para entregar.
+La dirección de tu servidor es la que muestra tu página: `https://<tu-proyecto>.vercel.app/mcp`.
+Agregala en tu agente como servidor MCP remoto. Cuando lo conectes se abre la pantalla de aprobación
+de tu instancia: escribí tu `OWNER_PASSPHRASE` y tocá **Autorizar**. Después, en un chat nuevo,
+preguntale qué tenés para entregar.
+
+Cómo agregarlo en algunos agentes (los menús cambian seguido; si no los encontrás, buscá «MCP» o
+«conector personalizado» en la ayuda de tu agente):
+
+| Agente | Cómo agregarlo |
+|---|---|
+| Claude (web, escritorio, celular) | **Configuración → Conectores → Agregar conector personalizado** y pegá la dirección. |
+| ChatGPT | Activá el **modo desarrollador** en la configuración de apps o conectores y creá uno con la dirección. Depende de tu plan. |
+| Claude Code | `claude mcp add --transport http moodle https://<tu-proyecto>.vercel.app/mcp` |
+| Cursor | En `~/.cursor/mcp.json`: `{"mcpServers": {"moodle": {"url": "https://<tu-proyecto>.vercel.app/mcp"}}}` |
+| VS Code | En `.vscode/mcp.json`: `{"servers": {"moodle": {"type": "http", "url": "https://<tu-proyecto>.vercel.app/mcp"}}}` |
+| Gemini CLI | En `~/.gemini/settings.json`: `{"mcpServers": {"moodle": {"httpUrl": "https://<tu-proyecto>.vercel.app/mcp"}}}` |
+
+**Qué se probó:** con Claude (claude.ai), la conexión y la aprobación funcionan; falta confirmar
+cada herramienta respondiendo desde ahí (en modo local sí se probaron con datos reales). Los demás
+agentes usan las direcciones de regreso que publican en su documentación, pero todavía no se probaron. Si lo probás con otro agente, contalo en un
+issue. Si tu agente usa una dirección de regreso que el servidor no conoce, la conexión falla con
+«redirect_uri no permitida»: agregala en Vercel con la variable `EXTRA_REDIRECT_URIS` (ver
+[docs/TECNICO.md](docs/TECNICO.md)).
 
 ## Si algo no anda
 
@@ -124,23 +144,24 @@ la página «Esta es una instancia privada de moodle-mcp» con la dirección par
 | Ves una pantalla de inicio de sesión de Vercel | Estás usando la dirección de un despliegue puntual. Usá la dirección principal del proyecto. |
 | «La clave no es correcta» | Es tu `OWNER_PASSPHRASE`, tal como la cargaste en Vercel. |
 | «Demasiados intentos» | Hubo 5 claves incorrectas seguidas. Esperá 10 minutos. |
-| Claude dice que el token no es válido o venció | Generá uno nuevo con `npm run token -- --force`, reemplazalo en Vercel y volvé a desplegar. |
-| Una herramienta dice que el campus no permite la consulta | Pedile a Claude que corra el diagnóstico del conector: muestra qué permite tu campus. |
+| El agente dice que el token no es válido o venció | Generá uno nuevo con `npm run token -- --force`, reemplazalo en Vercel y volvé a desplegar. |
+| Una herramienta dice que el campus no permite la consulta | Pedile a tu agente que corra el diagnóstico del conector: muestra qué permite tu campus. |
+| La conexión falla con «redirect_uri no permitida» | Tu agente usa una dirección de regreso que el servidor no conoce. Agregala en `EXTRA_REDIRECT_URIS`. |
 
 ## Seguridad, en corto
 
 Leé [SECURITY.md](SECURITY.md) antes de empezar. Lo más importante:
 
 - **Una instancia por persona.** No armes una para otros con tu token: verían tus datos.
-- **Aprobá conexiones solo justo después de tocar «Conectar» vos en Claude.** Si alguien te manda un
-  link para aprobar, rechazalo.
+- **Aprobá conexiones solo justo después de iniciar la conexión vos mismo desde tu agente.** Si
+  alguien te manda un link para aprobar, rechazalo.
 - **Si se filtra algo**, SECURITY.md dice qué cambiar según qué se filtró.
 - Para reportar una vulnerabilidad, usá el reporte privado de la pestaña *Security* del repositorio.
 
 ## Más información
 
-- [docs/TECNICO.md](docs/TECNICO.md): cómo está construido, uso local con Claude Code, variables
-  opcionales y límites del OAuth.
+- [docs/TECNICO.md](docs/TECNICO.md): cómo está construido, uso local (sin Vercel), variables
+  opcionales, clientes OAuth admitidos y límites del OAuth.
 - [docs/VERIFICACION.md](docs/VERIFICACION.md): qué se probó contra el campus real y en producción, y
   qué falta verificar.
 

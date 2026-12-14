@@ -1,7 +1,7 @@
 {
   "name": "moodle-mcp",
   "version": "0.1.0",
-  "description": "Conector MCP de solo lectura para Moodle (entregas, cuestionarios, calendario)",
+  "description": "Servidor MCP de solo lectura para Moodle (entregas, cuestionarios, calendario), para cualquier agente compatible con MCP",
   "type": "module",
   "main": "dist/server.js",
   "scripts": {

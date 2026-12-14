@@ -74,3 +74,7 @@ Revisión de código, dependencias, historial de git y ~40 requests contra la in
    las apps conectadas en Claude. Verificá que el conector aparezca disponible en Duet.
 3. **Revocación del token de Moodle:** si se filtra, pedile al administrador del campus que lo
    revoque. No verifiqué si cambiar la contraseña lo invalida.
+4. **Otros agentes MCP:** el servidor acepta las direcciones de regreso que publican ChatGPT
+   (fija y por conector), VS Code y Cursor, más loopback en cualquier puerto, y devuelve `iss`
+   (RFC 9207). Está cubierto por pruebas automáticas, pero ninguno de estos agentes se probó contra la
+   instancia real.

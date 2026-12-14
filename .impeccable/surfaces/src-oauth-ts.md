@@ -7,7 +7,7 @@ related_targets: ["src/remote.ts"]
 
 # Páginas del servidor remoto (aprobación OAuth, errores, inicio)
 
-Modo: operate. Audiencia: el dueño de la instancia, estudiante sin experiencia técnica, a menudo en el celular, en medio del flujo «Conectar» de Claude. Tarea: decidir con seguridad si autoriza; o entender un error y volver a empezar. Restricciones: sin JS; CSP default-src 'none' + style-src 'unsafe-inline'; SVG inline permitido; tipografía del sistema; claro y oscuro según el sistema.
+Modo: operate. Audiencia: el dueño de la instancia, estudiante sin experiencia técnica, a menudo en el celular, en medio del flujo de conexión de su agente MCP (Claude, ChatGPT, Cursor, ...). Tarea: decidir con seguridad si autoriza; o entender un error y volver a empezar. Restricciones: sin JS; CSP default-src 'none' + style-src 'unsafe-inline'; SVG inline permitido; tipografía del sistema; claro y oscuro según el sistema.
 
 ## Direction contract
 
@@ -22,3 +22,9 @@ FIRST VIEWPORT: marca moodle-mcp + insignia «Solo lectura»; título con el nom
 FORM: canon (pantalla OAuth estándar), elegida por el usuario como salida estándar. seed:8397a0b04305c6e5
 
 SIGNATURE: la fila de destino «Al aprobar volvés a claude.ai» con el host resaltado, que es el dato que frena un phishing.
+
+## Cambio de dirección (2026-12-14)
+
+El dueño del proyecto pidió más personalidad y eligió el fondo: degradé naranja → lámpara de lava →
+**mapa naranja de curvas de nivel** (vigente). La tarjeta conserva el orden de la pantalla estándar.
+DESIGN.md describe el diseño actual. El destino ahora muestra host + nombre del cliente conocido.

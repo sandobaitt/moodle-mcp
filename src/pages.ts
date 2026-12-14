@@ -1,7 +1,9 @@
 /**
  * Páginas HTML del servidor remoto: aprobación OAuth, errores e inicio.
- * Sin JavaScript ni recursos externos (CSP default-src 'none'); íconos SVG inline; tipografía del sistema.
+ * Sin JavaScript ni recursos externos (CSP default-src 'none'); fondo e íconos en SVG inline; tipografía del sistema.
  */
+
+import { TOPO_H, TOPO_THICK, TOPO_THIN, TOPO_W } from "./topo.js";
 
 export const REPO_URL = "https://github.com/sandobaitt/moodle-mcp";
 
@@ -39,80 +41,103 @@ const ICON = {
 
 const CSS = `
 :root{color-scheme:light dark;
---bg:#f2f4f7;--card:#fff;--text:#18202b;--muted:#556070;--line:#d9dee5;--soft:#f6f8fa;
---accent:#1d5fc4;--accent-hover:#174fa6;--on-accent:#fff;--ring:#1d5fc4;
---ok:#1b7a43;--no:#b42318;--warn-bg:#fff7e1;--warn-line:#ecc36a;--warn-text:#5a3c00;
---err-bg:#fdecea;--err-line:#f1b0a8;--err-text:#8a1c12;--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.08)}
+--g1:#fff4ea;--g2:#ffe9d6;--g3:#ffdcc0;--line-topo:#f07a28;
+--card:#ffffff;--text:#1d191a;--muted:#5d5456;--line:#ddd3d4;--field:#8a7f81;
+--btn:#151213;--btn-hover:#2e292a;--on-btn:#fff;--ring:#151213;--link:#ab3d0c;
+--ok:#1b7a43;--no:#b42318;--chip:#e6f2ea;--note:#fde8c6;--note-text:#5a3200;--err-bg:#fbe1de;--err-text:#8a1c12;
+--shadow:0 2px 4px rgba(120,40,0,.08),0 24px 60px rgba(160,60,10,.22)}
 @media (prefers-color-scheme:dark){:root{
---bg:#0e1217;--card:#161b22;--text:#e6eaef;--muted:#9ba6b4;--line:#2b333e;--soft:#1c222b;
---accent:#2f6fd6;--accent-hover:#285fba;--on-accent:#fff;--ring:#6aa2ff;
---ok:#5fcf8e;--no:#ff8b80;--warn-bg:#2a2210;--warn-line:#6e5622;--warn-text:#f2d38b;
---err-bg:#2d1513;--err-line:#6e2a24;--err-text:#ffb4ab;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}}
+--g1:#1d110b;--g2:#140c08;--g3:#0c0705;--line-topo:#ff8a3a;
+--card:#1d191a;--text:#f3ecec;--muted:#b5aaac;--line:#3a3233;--field:#8d8183;
+--btn:#f6eeea;--btn-hover:#ffffff;--on-btn:#151213;--ring:#ffb27a;--link:#ffab79;
+--ok:#6fd39a;--no:#ff8b80;--chip:#16301f;--note:#3a2711;--note-text:#f6d39a;--err-bg:#3a1715;--err-text:#ffb4ab;
+--shadow:0 2px 4px rgba(0,0,0,.4),0 24px 60px rgba(0,0,0,.55)}}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);
+html{-webkit-text-size-adjust:100%;background:var(--g2)}
+body{margin:0;min-height:100vh;color:var(--text);position:relative;overflow-x:hidden;
+background:linear-gradient(125deg,var(--g1) 0%,var(--g2) 50%,var(--g3) 100%) fixed;
 font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-padding:clamp(1rem,4vw,3rem) 1rem 2rem;caret-color:var(--accent)}
-::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
-.wrap{max-width:27rem;margin:0 auto}
-.brand{display:flex;align-items:center;gap:.5rem;margin:0 0 1rem;font-weight:650;letter-spacing:-.01em}
-.brand .mark{color:var(--accent)}
-.badge{margin-left:auto;display:inline-flex;align-items:center;gap:.3rem;font-size:.8125rem;font-weight:600;
-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);padding:.2rem .55rem;border-radius:999px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:1.5rem}
-h1{font-size:1.375rem;line-height:1.3;font-weight:650;letter-spacing:-.015em;margin:0 0 .35rem;text-wrap:balance}
+padding:clamp(1.25rem,6vh,4rem) 1rem 2.5rem;caret-color:var(--link)}
+::selection{background:color-mix(in srgb,var(--g2) 35%,transparent)}
+.topo{position:fixed;inset:-8%;z-index:0;pointer-events:none;will-change:transform}
+.topo svg{display:block;width:100%;height:100%}
+.topo path{fill:none;stroke:var(--line-topo);vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.topo .thin{stroke-width:1;opacity:.55}.topo .thick{stroke-width:2;opacity:.95}
+@media (prefers-reduced-motion:no-preference){
+.topo{animation:relieve 1.8s cubic-bezier(.16,1,.3,1) both,deriva 70s ease-in-out 1.8s infinite alternate}}
+@keyframes relieve{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
+@keyframes deriva{0%{transform:none}50%{transform:translate3d(-3%,2%,0) scale(1.05) rotate(.6deg)}100%{transform:translate3d(2.5%,-2%,0) scale(1.03) rotate(-.5deg)}}
+.card{position:relative;z-index:1;max-width:27rem;margin:0 auto;background:var(--card);border-radius:22px;box-shadow:var(--shadow);
+padding:2rem 1.75rem 1.4rem}
+.top{text-align:center;margin:0 0 1.4rem}
+.avatar{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--btn);color:var(--on-btn);
+box-shadow:0 0 0 5px color-mix(in srgb,var(--btn) 12%,transparent);margin:0 0 .75rem}
+.avatar .i{width:32px;height:32px}
+.name{display:flex;justify-content:center;align-items:center;gap:.5rem;flex-wrap:wrap;font-weight:650;color:var(--muted);font-size:.9375rem}
+.name b{color:var(--text)}
+.chip{display:inline-flex;align-items:center;gap:.3rem;font-size:.75rem;font-weight:650;color:var(--ok);background:var(--chip);
+padding:.18rem .55rem;border-radius:999px}
+h1{font-size:1.5rem;line-height:1.25;font-weight:650;letter-spacing:-.015em;margin:0 0 .4rem;text-align:center;text-wrap:balance}
+.sub{text-align:center}
 p{margin:0 0 1rem}
 .muted{color:var(--muted);font-size:.9375rem}
-.i{flex:none;width:20px;height:20px}.i.sm{width:15px;height:15px}
+.i{flex:none;width:20px;height:20px}.i.sm{width:14px;height:14px}
 .perms{list-style:none;margin:1.25rem 0;padding:0;border-top:1px solid var(--line)}
 .perms li{display:flex;gap:.65rem;align-items:flex-start;padding:.7rem 0;border-bottom:1px solid var(--line)}
 .perms .i{margin-top:.1rem}.perms .yes .i{color:var(--ok)}.perms .no .i{color:var(--no)}
-.dest{display:flex;align-items:center;gap:.75rem;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem;margin:0 0 1rem}
-.dest .i{color:var(--muted)}.dest div{min-width:0}
-.dest span{display:block;color:var(--muted);font-size:.875rem}
-.dest strong{display:block;font-size:1.125rem;line-height:1.3;font-weight:700;overflow-wrap:anywhere}
-.note{display:flex;gap:.65rem;align-items:flex-start;border:1px solid;border-radius:10px;padding:.8rem .9rem;margin:0 0 1.25rem;font-size:.9375rem}
+.dest{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin:0 0 1.1rem}
+.dest span{color:var(--muted);font-size:.9375rem}
+.dest strong{font-size:1.125rem;font-weight:700;overflow-wrap:anywhere}
+.note{display:flex;gap:.65rem;align-items:flex-start;border-radius:14px;padding:.85rem 1rem;margin:0 0 1.4rem;font-size:.9375rem}
 .note p{margin:0}.note .i{margin-top:.05rem}
-.warn{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-text)}
-.err{background:var(--err-bg);border-color:var(--err-line);color:var(--err-text)}
-label{display:block;font-weight:600;margin:0 0 .15rem}
-.hint{color:var(--muted);font-size:.875rem;margin:0 0 .5rem}
-input[type=password]{display:block;width:100%;font:inherit;font-size:1rem;color:var(--text);background:var(--card);
-border:1px solid color-mix(in srgb,var(--muted) 60%,var(--line));border-radius:8px;padding:.7rem .8rem;margin:0 0 1.25rem}
-input[aria-invalid=true]{border-color:var(--no)}
-.actions{display:flex;flex-direction:column;gap:.5rem}
-@media (min-width:26rem){.actions{flex-direction:row-reverse}.actions .btn{flex:1}}
-.btn{font:inherit;font-weight:600;font-size:1rem;border-radius:8px;padding:.72rem 1rem;cursor:pointer;border:1px solid transparent;
-transition:background-color .15s ease-out,border-color .15s ease-out}
-.primary{background:var(--accent);color:var(--on-accent)}.primary:hover{background:var(--accent-hover)}
-.secondary{background:transparent;color:var(--text);border-color:color-mix(in srgb,var(--muted) 55%,var(--line))}
-.secondary:hover{background:var(--soft)}
-:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-input:focus-visible{outline-offset:0;border-color:var(--ring)}
-a{color:var(--accent);text-underline-offset:.18em}
-@media (prefers-color-scheme:dark){a{color:var(--ring)}}
-.head{display:flex;gap:.65rem;align-items:flex-start}.head .i{margin-top:.2rem;width:24px;height:24px}
-.head.warnc .i{color:var(--warn-text)}.head.errc .i{color:var(--no)}
-code.url{display:block;font:500 .9375rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);
-border:1px solid var(--line);border-radius:8px;padding:.7rem .8rem;margin:.35rem 0 1rem;overflow-wrap:anywhere;user-select:all}
-.label{font-weight:600}
-footer{color:var(--muted);font-size:.8125rem;text-align:center;margin:1.25rem auto 0;max-width:27rem}
-@media (max-width:30rem){body{padding-top:.75rem}.brand{margin-bottom:.75rem}.card{padding:1.15rem 1.1rem}
-.perms{margin:1rem 0}.perms li{padding:.5rem 0}.note{padding:.65rem .8rem;margin-bottom:1rem}.dest{padding:.55rem .8rem}
-input[type=password]{margin-bottom:1rem}h1{font-size:1.3rem}}
-@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+.warn{background:var(--note);color:var(--note-text)}
+.err{background:var(--err-bg);color:var(--err-text)}
+label{display:block;font-size:.875rem;font-weight:600;color:var(--muted);margin:0}
+input[type=password]{display:block;width:100%;font:inherit;font-size:1.05rem;color:var(--text);background:transparent;
+border:0;border-bottom:1.5px solid var(--field);border-radius:0;padding:.55rem .1rem .45rem;margin:0}
+input[type=password]:focus-visible{outline:none;border-bottom-color:var(--text);box-shadow:0 1.5px 0 var(--text)}
+input[aria-invalid=true]{border-bottom-color:var(--no)}
+.hint{color:var(--muted);font-size:.8125rem;margin:.4rem 0 1.5rem}
+.actions{display:flex;flex-direction:column;gap:.6rem}
+.btn{font:inherit;font-weight:650;font-size:1rem;border-radius:999px;padding:.85rem 1.25rem;cursor:pointer;border:1.5px solid transparent;
+transition:background-color .15s ease-out,transform .15s ease-out}
+.btn:active{transform:scale(.98)}
+.primary{background:var(--btn);color:var(--on-btn);box-shadow:0 6px 16px rgba(0,0,0,.18)}.primary:hover{background:var(--btn-hover)}
+.secondary{background:transparent;color:var(--text);border-color:var(--line)}
+.secondary:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+:focus-visible{outline:2.5px solid var(--ring);outline-offset:3px}
+a{color:var(--link);text-underline-offset:.18em;font-weight:600}
+code.url{display:block;font:500 .9375rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:color-mix(in srgb,var(--text) 6%,transparent);
+border-radius:12px;padding:.75rem .9rem;margin:.35rem 0 1rem;overflow-wrap:anywhere;user-select:all}
+.label{font-weight:600;font-size:.875rem;color:var(--muted)}
+.foot{text-align:center;color:var(--muted);font-size:.8125rem;margin:1.4rem 0 0;padding-top:1rem;border-top:1px solid var(--line)}
+.foot p{margin:0 0 .3rem}.foot p:last-child{margin:0}
+@media (max-width:30rem){.card{padding:1.6rem 1.15rem 1.15rem;border-radius:18px}.top{margin-bottom:1.1rem}.avatar{width:56px;height:56px}
+.avatar .i{width:28px;height:28px}h1{font-size:1.35rem}.perms{margin:1rem 0}.perms li{padding:.55rem 0}.note{padding:.7rem .85rem;margin-bottom:1.15rem}}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}}
 `;
+
+// Fondo: mapa de curvas de nivel generado por scripts/gen-topo.mjs (una de cada cinco, más gruesa).
+// SVG inline y animación solo con transform/opacity (la CSP no permite scripts ni imágenes): el mapa
+// se desplaza y respira muy despacio. Quieto si la persona pide menos movimiento.
+const BG = `<div class="topo" aria-hidden="true"><svg viewBox="0 0 ${TOPO_W} ${TOPO_H}" preserveAspectRatio="xMidYMid slice" focusable="false">
+<path class="thin" d="${TOPO_THIN}"/><path class="thick" d="${TOPO_THICK}"/></svg></div>`;
+
+const GH_USER = "sandobaitt";
 
 function layout(title: string, inner: string): string {
   return `<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark"><meta name="robots" content="noindex">
 <title>${escapeHtml(title)} · moodle-mcp</title><style>${CSS}</style></head>
-<body><div class="wrap">
-<div class="brand">${ICON.mark}<span>moodle-mcp</span><span class="badge">${ICON.lock}Solo lectura</span></div>
+<body>${BG}
+<main class="card">
+<div class="top"><span class="avatar">${ICON.mark}</span>
+<div class="name"><span><b>moodle-mcp</b> · conector para Moodle</span><span class="chip">${ICON.lock}Solo lectura</span></div></div>
 ${inner}
-</div>
-<footer>Conector no oficial: no tiene relación con Moodle ni con tu facultad. <a href="${REPO_URL}" rel="noreferrer">Cómo funciona</a></footer>
+<div class="foot"><p>Conector no oficial: no tiene relación con Moodle ni con tu facultad.</p>
+<p>Hecho por <a href="https://github.com/${GH_USER}" rel="noreferrer">${GH_USER}</a> · <a href="${REPO_URL}" rel="noreferrer">Cómo funciona</a></p></div>
+</main>
 </body></html>`;
 }
 
@@ -129,35 +154,33 @@ const page = (status: number, title: string, inner: string, extra: Record<string
 });
 
 /** Pantalla de aprobación. `error` aparece sobre el campo de clave. */
-export function consentPage(clientName: string, host: string, reqToken: string, error?: string, status = 200): Page {
+export function consentPage(clientName: string, destination: string, reqToken: string, error?: string, status = 200): Page {
   const errId = error ? " pass-error" : "";
   return page(
     status,
     "Autorizar conexión",
-    `<main class="card">
-<h1><strong>${escapeHtml(clientName)}</strong> quiere ver tus datos de Moodle</h1>
-<p class="muted">El nombre lo informa la propia app y no está verificado.</p>
+    `<h1><strong>${escapeHtml(clientName)}</strong> quiere ver tus datos de Moodle</h1>
+<p class="muted sub">El nombre lo informa la propia app y no está verificado.</p>
 <ul class="perms">
 <li class="yes">${ICON.check}<span>Ver tus cursos y tus entregas, con fechas y estado</span></li>
 <li class="yes">${ICON.check}<span>Ver tus cuestionarios y tu calendario</span></li>
 <li class="no">${ICON.cross}<span>No puede entregar, borrar, inscribirse ni enviar nada</span></li>
 </ul>
-<div class="dest">${ICON.arrow}<div><span>Al aprobar volvés a</span><strong>${escapeHtml(host)}</strong></div></div>
-<div class="note warn" role="note">${ICON.alert}<p><strong>Aprobá solo si recién tocaste «Conectar» en Claude.</strong>
+<div class="dest"><span>Al aprobar volvés a</span><strong>${escapeHtml(destination)}</strong></div>
+<div class="note warn" role="note">${ICON.alert}<p><strong>Aprobá solo si recién iniciaste la conexión desde tu agente de IA.</strong>
 Si alguien te mandó este link, rechazá: podría estar intentando conectar <em>su</em> cuenta a tus datos.</p></div>
 ${error ? `<div class="note err" id="pass-error" role="alert">${ICON.stop}<p>${escapeHtml(error)}</p></div>` : ""}
 <form method="post" action="/authorize">
 <input type="hidden" name="req" value="${escapeHtml(reqToken)}">
 <label for="passphrase">Clave del dueño</label>
-<p class="hint" id="pass-hint">La OWNER_PASSPHRASE que cargaste en Vercel.</p>
 <input id="passphrase" type="password" name="passphrase" autocomplete="current-password" required
  aria-describedby="pass-hint${errId}"${error ? ' aria-invalid="true" autofocus' : ""}>
+<p class="hint" id="pass-hint">La OWNER_PASSPHRASE que cargaste en Vercel.</p>
 <div class="actions">
 <button class="btn primary" type="submit" name="decision" value="allow">Autorizar</button>
 <button class="btn secondary" type="submit" name="decision" value="deny" formnovalidate>Rechazar</button>
 </div>
-</form>
-</main>`,
+</form>`,
   );
 }
 
@@ -174,29 +197,26 @@ export function messagePage(
   return page(
     status,
     title,
-    `<main class="card">
-<div class="head ${tone}c">${icon}<div><h1>${escapeHtml(title)}</h1></div></div>
-<p>${escapeHtml(body)}</p>
-<p class="muted">${escapeHtml(next)}</p>
-</main>`,
+    `<h1>${escapeHtml(title)}</h1>
+<div class="note ${tone}" role="${tone === "err" ? "alert" : "status"}">${icon}<p>${escapeHtml(body)}</p></div>
+<p class="muted">${escapeHtml(next)}</p>`,
     extra,
   );
 }
 
-/** Página de inicio: qué es esta instancia y qué URL pegar en Claude. */
+/** Página de inicio: qué es esta instancia y qué URL agregar en el agente. */
 export function homePage(publicUrl: string): Page {
   return page(
     200,
     "Instancia privada",
-    `<main class="card">
-<h1>Esta es una instancia privada de moodle-mcp</h1>
-<p>Un conector de solo lectura para que Claude vea las entregas, cuestionarios y calendario de Moodle de una persona.
+    `<h1>Esta es una instancia privada</h1>
+<p>Un servidor MCP de solo lectura: permite que un agente de IA compatible con MCP (Claude, ChatGPT, Cursor,
+VS Code y otros) vea las entregas, cuestionarios y calendario de Moodle de una persona.
 Solo su dueño puede conectarlo: hace falta su clave.</p>
-<span class="label">URL para agregar en Claude</span>
+<span class="label">Dirección del servidor MCP</span>
 <code class="url">${escapeHtml(publicUrl)}/mcp</code>
-<p class="muted">En Claude: Conectores → Agregar conector personalizado. Si esta instancia no es tuya, no la agregues.</p>
-<p><a href="${REPO_URL}" rel="noreferrer">¿Querés la tuya? Seguí la guía paso a paso</a></p>
-</main>`,
+<p class="muted">Agregala como conector o servidor MCP remoto en tu agente. Si esta instancia no es tuya, no la agregues.</p>
+<p><a href="${REPO_URL}" rel="noreferrer">¿Querés la tuya? Seguí la guía paso a paso</a></p>`,
     { "cache-control": "public, max-age=300" },
   );
 }

@@ -1,13 +1,14 @@
 # Detalle técnico
 
-Para quien quiera entender cómo funciona por dentro, modificarlo o usarlo desde Claude Code.
+Para quien quiera entender cómo funciona por dentro, modificarlo o usarlo sin Vercel.
 La guía para usarlo está en el [README](../README.md).
 
 ## Dos modos
 
-- **Local (stdio):** para Claude Code en tu computadora. Lee `MOODLE_URL` y `MOODLE_TOKEN` de `.env`.
-- **Remoto (HTTP + OAuth):** un servidor sin estado desplegado en Vercel, para agregarlo como conector
-  personalizado en Claude (web, escritorio, celular).
+- **Local (stdio):** el agente lo ejecuta en tu computadora (Claude Code, Claude Desktop, Cursor, VS Code,
+  Gemini CLI y cualquier cliente MCP con servidores locales). Lee `MOODLE_URL` y `MOODLE_TOKEN` de `.env`.
+- **Remoto (Streamable HTTP + OAuth):** un servidor sin estado desplegado en Vercel, para cualquier
+  agente que admita servidores MCP remotos con OAuth (Claude, ChatGPT, Cursor, VS Code, ...).
 
 ## Comandos
 
@@ -26,18 +27,27 @@ npm run dev:remote   # servidor remoto local en http://localhost:8787
 `moodle_mobile_app` a `login/token.php`. La contraseña solo va a tu campus; nunca se imprime
 ni se guarda. Si tu campus usa ingreso institucional (SSO), puede no funcionar.
 
-### Usarlo con Claude Code (local)
+### Modo local
+
+El servidor es `node /ruta/absoluta/moodle-mcp/dist/server.js` (transporte stdio). Cada cliente lo
+configura a su manera; por ejemplo:
 
 ```bash
+# Claude Code
 claude mcp add moodle -- node /ruta/absoluta/moodle-mcp/dist/server.js
 ```
 
+```json
+// Cursor (~/.cursor/mcp.json), Claude Desktop, Gemini CLI y otros usan una forma parecida:
+{ "mcpServers": { "moodle": { "command": "node", "args": ["/ruta/absoluta/moodle-mcp/dist/server.js"] } } }
+```
+
 Ejecutalo con la carpeta del proyecto como directorio de trabajo para que encuentre `.env`,
-o definí las variables en el entorno del comando.
+o definí `MOODLE_URL` y `MOODLE_TOKEN` en el entorno del comando (el campo `env` de la configuración).
 
 ## Herramientas
 
-| Herramienta | Título en Claude | Qué hace |
+| Herramienta | Título (lo muestran los clientes) | Qué hace |
 |---|---|---|
 | `listar_cursos` | Mis cursos | Tus cursos (por defecto, solo los activos) |
 | `proximas_entregas` | Próximas entregas | Tareas con fecha límite en los próximos N días y su estado de entrega (individual o grupal); incluye vencidas sin entregar de los últimos 14 días |
@@ -62,7 +72,7 @@ Se cargan en Vercel (solo en Production), nunca en el repositorio.
 | `OWNER_PASSPHRASE` | 16 caracteres o más (recomendado 20+). La escribís al aprobar una conexión. **Sensitive** |
 | `MOODLE_TZ` | Opcional. Por defecto `America/Argentina/Buenos_Aires` |
 | `EXTRA_REDIRECT_URIS` | Opcional. Redirecciones https extra permitidas, separadas por coma |
-| `ALLOW_LOOPBACK` | Opcional. `false` desactiva las redirecciones a localhost (Claude Code las usa) |
+| `ALLOW_LOOPBACK` | Opcional. `false` desactiva las redirecciones a localhost (las usan Claude Code, Cursor, VS Code, Gemini CLI y otros clientes de escritorio) |
 
 Si falta algo o es débil, el servidor **falla cerrado**: responde 500 genérico y no atiende nada.
 
@@ -70,7 +80,7 @@ Si falta algo o es débil, el servidor **falla cerrado**: responde 500 genérico
 
 | Ruta | Qué es |
 |---|---|
-| `/` | Página que explica qué es la instancia y muestra la dirección para pegar en Claude |
+| `/` | Página que explica qué es la instancia y muestra la dirección del servidor MCP |
 | `/mcp` | El servidor MCP (Streamable HTTP, sin sesión, respuestas JSON) |
 | `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server` | Metadatos RFC 9728 y 8414 |
 | `/register`, `/authorize`, `/token` | OAuth 2.1: registro dinámico, pantalla de aprobación y emisión de tokens |
@@ -80,10 +90,26 @@ celular y a modo oscuro, y no se pueden embeber. El diseño está documentado en
 
 ## OAuth sin estado
 
-Claude se conecta a `https://<proyecto>.vercel.app/mcp` y se autentica por OAuth 2.1 con registro
-dinámico de clientes y PKCE S256. **El dueño aprueba cada conexión con `OWNER_PASSPHRASE`**; sin esa
-clave nadie obtiene acceso, aunque conozca la URL. Solo se aceptan el callback de claude.ai
-(`https://claude.ai/api/mcp/auth_callback`), loopback y lo que agregues en `EXTRA_REDIRECT_URIS`.
+El agente se conecta a `https://<proyecto>.vercel.app/mcp` y se autentica por OAuth 2.1 con registro
+dinámico de clientes (RFC 7591) y PKCE S256. **El dueño aprueba cada conexión con `OWNER_PASSPHRASE`**;
+sin esa clave nadie obtiene acceso, aunque conozca la URL. Toda respuesta de autorización lleva `iss`
+(RFC 9207) y los metadatos lo anuncian con `authorization_response_iss_parameter_supported`.
+
+### Direcciones de regreso admitidas
+
+Con registro dinámico cualquiera puede registrarse, así que el servidor solo acepta direcciones de
+regreso conocidas. La pantalla de aprobación muestra siempre a cuál vuelve.
+
+| Cliente | Dirección | Fuente |
+|---|---|---|
+| Claude (web, escritorio, celular) | `https://claude.ai/api/mcp/auth_callback` | documentación de Anthropic |
+| ChatGPT | `https://chatgpt.com/connector_platform_oauth_redirect` y `https://chatgpt.com/connector/oauth/<id>` | [OpenAI Apps SDK](https://developers.openai.com/apps-sdk/build/auth) |
+| VS Code | `https://vscode.dev/redirect`, `https://insiders.vscode.dev/redirect` y loopback | [VS Code](https://code.visualstudio.com/api/extension-guides/mcp) |
+| Cursor | `cursor://anysphere.cursor-mcp/oauth/callback` y loopback | foros y documentación de terceros |
+| Claude Code, Gemini CLI y otros clientes locales | loopback: `http://localhost` o `http://127.0.0.1`, cualquier puerto | RFC 8252 |
+
+En loopback el puerto puede cambiar entre el registro y la autorización (RFC 8252 §7.3); el host y la
+ruta no. Para otro cliente, agregá su dirección exacta en `EXTRA_REDIRECT_URIS`.
 
 Sin base de datos, la validación es criptográfica: todo va firmado con HMAC-SHA256, con claves
 derivadas por propósito de `OAUTH_SECRET`. Consecuencias:
@@ -117,7 +143,8 @@ derivadas por propósito de `OAUTH_SECRET`. Consecuencias:
 ## Qué verifican las pruebas
 
 Metadatos RFC 9728/8414 con `resource` exacto; 401 con `WWW-Authenticate`; registro que solo acepta el
-callback de Claude y loopback; `redirect_uri` no registrada nunca redirige; PKCE S256 obligatorio;
+direcciones de los clientes conocidos y loopback (con cualquier puerto, misma ruta); `redirect_uri` no
+registrada nunca redirige; `iss` en toda respuesta de autorización; PKCE S256 obligatorio;
 clave incorrecta, solicitud adulterada o vencida; bloqueo; código vinculado a cliente, redirect y
 verifier; vencimientos; rotación de refresh; tokens no intercambiables, falsificados o de otro
 secreto; ninguna respuesta contiene secretos ni el token de Moodle; Moodle solo recibe funciones de

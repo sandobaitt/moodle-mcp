@@ -9,13 +9,14 @@ web
 ## Users
 
 Estudiantes de cualquier facultad que usa Moodle, **aunque no sepan programar**. Siguen la guía paso a
-paso para desplegar su propia instancia y conectarla a Claude (web, escritorio, celular o Duet).
-Cada instancia tiene un solo dueño: la pantalla de aprobación la ve únicamente esa persona, muchas
-veces desde el celular y en medio del flujo de "Conectar" de Claude.
+paso para desplegar su propia instancia y conectarla a **cualquier agente de IA compatible con MCP**
+(Claude, ChatGPT, Cursor, VS Code, Gemini CLI, ...). Cada instancia tiene un solo dueño: la pantalla de
+aprobación la ve únicamente esa persona, muchas veces desde el celular y en medio del flujo de conexión
+de su agente.
 
 ## Product Purpose
 
-Conector MCP de **solo lectura** que le permite a Claude responder sobre las entregas, cuestionarios y
+Servidor MCP de **solo lectura** que le permite a un agente de IA responder sobre las entregas, cuestionarios y
 calendario del campus Moodle del estudiante: qué vence, qué falta entregar, qué cuestionario abre.
 El éxito es que el estudiante lo despliegue sin ayuda, lo apruebe entendiendo qué está aprobando, y
 que nadie más pueda acceder a sus datos.
@@ -28,9 +29,10 @@ no está afiliado a Moodle ni a ninguna facultad.
 
 ## Operating Context
 
-- Instalación: terminal (`npm run token`, `npm run probe`), Vercel y el panel de conectores de Claude.
-- Aprobación: página HTML del servidor (`/authorize`) que abre Claude; se escribe la clave del dueño.
-- Uso diario: dentro de conversaciones con Claude, que llama a 6 herramientas y lee sus respuestas JSON.
+- Instalación: terminal (`npm run token`, `npm run probe`), Vercel y la configuración MCP del agente.
+- Aprobación: página HTML del servidor (`/authorize`) que abre el agente; se escribe la clave del dueño.
+- Uso diario: dentro de conversaciones con el agente, que llama a 6 herramientas y lee sus respuestas JSON.
+- No atarse a un agente: los textos nombran agentes solo como ejemplos.
 - Documentación: README.md y SECURITY.md en el repositorio público.
 
 ## Capabilities and Constraints
@@ -43,12 +45,15 @@ no está afiliado a Moodle ni a ninguna facultad.
 
 ## Brand Commitments
 
-- Nombre: **moodle-mcp**. Tono sobrio, claro y confiable, sin personalidad marcada.
-- Moodle es una marca registrada: aclarar que es un conector no oficial; no usar su logo ni su color.
+- Nombre: **moodle-mcp**. Textos claros y confiables; la personalidad la pone el fondo naranja de
+  curvas de nivel (pedido explícito del dueño del proyecto).
+- Moodle es una marca registrada: aclarar que es un conector no oficial y no usar su logo (decisión
+  tomada: un logo de Moodle junto a un campo de clave parece un login falso).
 - No usar logos ni marcas institucionales de ninguna facultad.
-- Páginas del servidor: patrón estándar de autorización OAuth (vara: GitHub y Google), bien
-  ejecutado. No imitar la estética de Claude/Anthropic: una página que se parezca a Claude es lo que
-  intentaría un phishing.
+- Páginas del servidor: el orden de una pantalla de autorización conocida dentro de una tarjeta; no
+  imitar la estética de ningún agente de IA (una página parecida a la de un agente es lo que
+  intentaría un phishing).
+- Créditos: «Hecho por sandobaitt» al pie de cada página.
 
 ## Evidence on Hand
 

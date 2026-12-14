@@ -121,7 +121,7 @@ test("ninguna salida filtra token, clave privada, consignas ni descripciones", a
   for (const c of mock.calls) assert.ok(allowed.has(c.fn), `función no permitida: ${c.fn}`);
 });
 
-test("cada herramienta tiene un título legible para la interfaz de Claude", async () => {
+test("cada herramienta tiene un título legible para la interfaz del cliente MCP", async () => {
   const { tools } = await mcp.listTools();
   const titles = Object.fromEntries(tools.map((t) => [t.name, t.title]));
   assert.deepEqual(titles, {

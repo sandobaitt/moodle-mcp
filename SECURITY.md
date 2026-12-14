@@ -21,8 +21,9 @@ Nadie más debería poder usarla, y el conector solo lee: no entrega, no borra, 
 - **Alguien encuentra tu URL** (`https://<tu-proyecto>.vercel.app/mcp`): no alcanza. Sin tu clave no
   obtiene acceso, y los accesos firmados no se pueden falsificar sin `OAUTH_SECRET`.
 - **Alguien te manda un link "para aprobar"**: es la trampa más probable. Si alguien agrega *tu*
-  URL en *su* Claude y te pasa el link de la pantalla de aprobación, al aprobar podrías darle acceso
-  a tus datos. **Aprobá solo inmediatamente después de tocar «Conectar» vos mismo en Claude.**
+  URL en *su* agente (Claude, ChatGPT, etc.) y te pasa el link de la pantalla de aprobación, al aprobar
+  podrías darle acceso a tus datos. **Aprobá solo inmediatamente después de iniciar la conexión vos
+  mismo desde tu agente**, y fijate que «Al aprobar volvés a» muestre la app que estás usando.
 - **Alguien prueba claves al azar**: después de 5 intentos fallidos en 10 minutos esa instancia
   bloquea las aprobaciones (las conexiones existentes siguen andando). El bloqueo es por instancia,
   así que la defensa real es una clave larga y aleatoria.
@@ -47,12 +48,13 @@ Nadie más debería poder usarla, y el conector solo lee: no entrega, no borra, 
    directo, por ejemplo
    `node -e "process.stdout.write(require('crypto').randomBytes(48).toString('base64url'))" | npx vercel env add OAUTH_SECRET -e production --sensitive`.
 6. **`PUBLIC_URL` = el dominio de producción** (`https://<proyecto>.vercel.app`, sin barra final).
-   Usá ese mismo dominio en Claude. Las URLs por despliegue (`<proyecto>-<hash>-<equipo>.vercel.app`)
+   Usá ese mismo dominio en tu agente. Las URLs por despliegue (`<proyecto>-<hash>-<equipo>.vercel.app`)
    quedan detrás del login de Vercel (Deployment Protection): dejalo así.
 7. **Redesplegá** después de cargar variables y comprobá en una ventana privada que
    `https://<proyecto>.vercel.app/.well-known/oauth-protected-resource` devuelve JSON.
-8. Si **solo** usás Claude web, escritorio o celular (no Claude Code), podés poner
-   `ALLOW_LOOPBACK=false` para aceptar únicamente el callback de claude.ai.
+8. Si **solo** usás agentes web o de celular (Claude o ChatGPT en el navegador o la app), podés poner
+   `ALLOW_LOOPBACK=false`: así nadie puede pedir que la aprobación vuelva a un programa local. Los
+   agentes de escritorio y de terminal (Claude Code, Cursor, VS Code, Gemini CLI) necesitan loopback.
 
 ## Qué NO hacer
 
@@ -69,10 +71,10 @@ Nadie más debería poder usarla, y el conector solo lee: no entrega, no borra, 
 | Qué se filtró | Qué hacer |
 |---|---|
 | `OWNER_PASSPHRASE` | Cargá una nueva (`vercel env add OWNER_PASSPHRASE -e production --sensitive --force`), redesplegá, y además rotá `OAUTH_SECRET` para cortar las conexiones que se hayan aprobado con la vieja. |
-| `OAUTH_SECRET`, o sospechás que alguien conectó tu instancia | Generá uno nuevo con `--force` y redesplegá. **Corta todas las conexiones**: después volvés a conectar Claude con tu clave. No hay revocación individual (el servidor no guarda estado) y un acceso ya emitido sigue valiendo hasta que rotás el secreto. |
+| `OAUTH_SECRET`, o sospechás que alguien conectó tu instancia | Generá uno nuevo con `--force` y redesplegá. **Corta todas las conexiones**: después volvés a conectar tu agente con tu clave. No hay revocación individual (el servidor no guarda estado) y un acceso ya emitido sigue valiendo hasta que rotás el secreto. |
 | `MOODLE_TOKEN` | Es lo más grave. 1) Sacalo de Vercel (`vercel env rm MOODLE_TOKEN production`) y redesplegá. 2) Si tu campus muestra "Claves de seguridad" en Preferencias, eliminá el token desde ahí. 3) Si no aparece, **pedile al administrador del campus que lo revoque**: según la configuración del sitio, cambiar la contraseña puede no alcanzar. 4) Generá uno nuevo con `npm run token -- --force`. |
 
-## Qué datos ven Claude y Anthropic
+## Qué datos ven el agente y la empresa que lo ofrece
 
 Lo que devuelven las herramientas entra en la conversación: nombres de cursos, tareas y cuestionarios,
 fechas, estados de entrega, si están calificadas y el nombre del sitio. **No** se envían consignas,

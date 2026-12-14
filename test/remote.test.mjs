@@ -154,7 +154,7 @@ test("handlerFromEnv con configuración inválida responde 500 genérico sin det
 });
 
 // ---------- metadatos ----------
-test("metadatos cumplen lo que exige Claude", async () => {
+test("metadatos cumplen lo que exigen los clientes MCP (Claude, ChatGPT, ...)", async () => {
   clock = Math.floor(Date.now() / 1000);
   const a = api(createHandler(baseConfig()));
   const prm = await (await a.send("/.well-known/oauth-protected-resource")).json();
@@ -169,9 +169,12 @@ test("metadatos cumplen lo que exige Claude", async () => {
   assert.deepEqual(as.code_challenge_methods_supported, ["S256"]);
   assert.deepEqual(as.token_endpoint_auth_methods_supported, ["none"]);
   assert.ok(as.grant_types_supported.includes("refresh_token"));
+  // RFC 9207: ChatGPT lo exige para usar su dirección de regreso fija; issuer == authorization_servers[0]
+  assert.equal(as.authorization_response_iss_parameter_supported, true);
+  assert.equal(as.issuer, prm.authorization_servers[0]);
 });
 
-test("/mcp sin token → 401 con resource_metadata (requisito de Claude)", async () => {
+test("/mcp sin token → 401 con resource_metadata (descubrimiento MCP)", async () => {
   const a = api(createHandler(baseConfig()));
   const res = await a.mcp(null, rpc("tools/list"));
   assert.equal(res.status, 401);
@@ -181,10 +184,20 @@ test("/mcp sin token → 401 con resource_metadata (requisito de Claude)", async
 });
 
 // ---------- registro de clientes ----------
-test("registro: acepta el callback de Claude y loopback; rechaza el resto", async () => {
+test("registro: acepta clientes MCP conocidos y loopback; rechaza el resto", async () => {
   const a = api(createHandler(baseConfig()));
   const ok = await a.register([CALLBACK, "http://127.0.0.1:3118/callback", "http://localhost:9/cb"]);
   assert.equal(ok.res.status, 201);
+  for (const known of [
+    "https://chatgpt.com/connector_platform_oauth_redirect",
+    "https://chatgpt.com/connector/oauth/abc_DEF-123",
+    "https://vscode.dev/redirect",
+    "https://insiders.vscode.dev/redirect",
+    "cursor://anysphere.cursor-mcp/oauth/callback",
+    "http://127.0.0.1:33418/",
+  ]) {
+    assert.equal((await a.register([known])).res.status, 201, known);
+  }
   assert.equal(ok.body.token_endpoint_auth_method, "none");
   assert.ok(ok.body.client_id.includes("."));
 
@@ -196,6 +209,13 @@ test("registro: acepta el callback de Claude y loopback; rechaza el resto", asyn
     "http://user:pw@127.0.0.1/cb",
     "javascript:alert(1)",
     "no-es-url",
+    "https://chatgpt.com/otra/ruta",
+    "https://chatgpt.com/connector/oauth/",
+    "https://chatgpt.com/connector/oauth/abc/../../x",
+    "https://chatgpt.com/connector/oauth/abc?x=1",
+    "http://chatgpt.com/connector_platform_oauth_redirect",
+    "https://vscode.dev.evil.example/redirect",
+    "cursor://otra-app/oauth/callback",
   ]) {
     const r = await a.register([evil]);
     assert.equal(r.res.status, 400, evil);
@@ -225,10 +245,21 @@ test("authorize: errores sin redirección si el cliente o la redirect_uri no son
   assert.equal(wrongUri.status, 400);
   assert.equal(wrongUri.headers.get("location"), null);
 
-  // registrada para otro valor de loopback → tampoco
+  // loopback: el puerto puede cambiar (RFC 8252 §7.3), pero no el host ni la ruta
   const { body: loop } = await a.register(["http://127.0.0.1:3118/callback"]);
-  const mismatch = await a.send(a.authUrl(loop.client_id, { params: { redirect_uri: "http://127.0.0.1:9999/callback" } }));
-  assert.equal(mismatch.status, 400);
+  const otherPort = await a.send(a.authUrl(loop.client_id, { params: { redirect_uri: "http://127.0.0.1:9999/callback" } }));
+  assert.equal(otherPort.status, 200);
+  for (const bad of ["http://127.0.0.1:9999/otra", "http://localhost:3118/callback", "http://127.0.0.1:3118/callback?x=1"]) {
+    const r = await a.send(a.authUrl(loop.client_id, { params: { redirect_uri: bad } }));
+    assert.equal(r.status, 400, bad);
+  }
+});
+
+test("las respuestas de autorización llevan iss (RFC 9207), también los errores", async () => {
+  const a = api(createHandler(baseConfig()));
+  const { body: reg } = await a.register();
+  const res = await a.send(a.authUrl(reg.client_id, { params: { code_challenge_method: "plain" } }));
+  assert.equal(new URL(res.headers.get("location")).searchParams.get("iss"), PUBLIC);
 });
 
 test("authorize: PKCE obligatorio (S256) y errores vuelven al cliente con state", async () => {
@@ -261,9 +292,9 @@ test("consentimiento: la página escapa el nombre del cliente y no se puede embe
   assert.equal(c.res.status, 200);
   assert.ok(!c.html.includes("<script>"));
   assert.ok(c.html.includes("&lt;script&gt;"));
-  assert.ok(c.html.includes("claude.ai")); // muestra a dónde volverá
+  assert.ok(c.html.includes("claude.ai (Claude)")); // muestra a dónde volverá
   // advertencia contra el phishing de consentimiento (link enviado por otra persona)
-  assert.match(c.html, /recién tocaste «Conectar» en Claude/);
+  assert.match(c.html, /recién iniciaste la conexión desde tu agente/);
   assert.match(c.html, /no está verificado/);
   assert.equal(c.res.headers.get("x-frame-options"), "DENY");
   assert.match(c.res.headers.get("content-security-policy"), /frame-ancestors 'none'/);
