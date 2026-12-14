@@ -190,7 +190,20 @@ export function createHandler(config: RemoteConfig): (request: Request) => Promi
       });
       await server.connect(transport);
       try {
-        return await transport.handleRequest(request);
+        const res = await transport.handleRequest(request);
+        if (res.status >= 400) {
+          // Diagnóstico: versión de protocolo pedida y mensaje de error del SDK (sin cuerpos ni tokens).
+          let err = "";
+          try {
+            const body = (await res.clone().json()) as { error?: { message?: unknown } };
+            err = String(body?.error?.message ?? "").slice(0, 200);
+          } catch {
+            /* sin cuerpo JSON */
+          }
+          const pv = (request.headers.get("mcp-protocol-version") ?? "").slice(0, 40);
+          console.log(JSON.stringify({ mcp_error: res.status, pv, err }));
+        }
+        return res;
       } finally {
         void server.close().catch(() => undefined);
       }
