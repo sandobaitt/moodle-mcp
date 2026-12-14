@@ -67,17 +67,15 @@ Revisión de código, dependencias, historial de git y ~40 requests contra la in
 
 ## Pendiente
 
-1. **Herramientas por HTTP desde Claude:** el OAuth y el listado de herramientas funcionan; falta
-   ver cada una de las 6 respondiendo con datos reales a través de claude.ai. En cada conexión el primer
-   `POST /mcp` da 400 y Claude reintenta bien: el log de diagnóstico va a mostrar la causa.
-2. **Agentes que avisan solos (Duet, tareas programadas de ChatGPT):** sin probar con este conector.
-   Claude Duet salió de preview el 2026-12-10 (planes Pro, Max, Ultra y Team; todavía no en el EEE, el
-   Reino Unido ni Suiza). Anthropic dice que usa «las apps conectadas de tu cuenta de Claude» y los
-   conectores del Marketplace, pero no aclara si incluye conectores personalizados
-   ([fuente](https://claude.com/resources/articles/claude-duet-waitlist-lifted)). Las tareas programadas
-   de ChatGPT usan «apps compatibles» como Gmail, Slack y GitHub, y no mencionan MCP ni el modo
-   desarrollador ([fuente](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt)).
-   Verificá que el conector aparezca disponible en Duet y que una tarea programada pueda llamarlo.
+1. **`estado_entrega` por HTTP:** el 2026-12-14, desde Claude Duet, respondieron con datos reales
+   `diagnostico` (las 7 funciones disponibles, Moodle 4.5.8+), `listar_cursos` (6 cursos),
+   `cuestionarios` (3), `proximas_entregas` y `calendario` (vacíos: no había nada en 90 días).
+   `estado_entrega` no se llamó porque no había tareas próximas; falta probarla con el id de una tarea.
+   Sigue pendiente ver en los logs la causa del primer `POST /mcp` que da 400 en cada conexión.
+2. **Agentes que avisan solos:** **Claude Duet funciona** con este conector personalizado (probado el
+   2026-12-14, ver punto 1). Falta probar las tareas programadas de ChatGPT, que según su
+   documentación usan «apps compatibles» y no mencionan MCP
+   ([fuente](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt)).
 3. **Revocación del token de Moodle:** si se filtra, pedile al administrador del campus que lo
    revoque. No verifiqué si cambiar la contraseña lo invalida.
 4. **Otros agentes MCP:** el servidor acepta las direcciones de regreso que publican ChatGPT
