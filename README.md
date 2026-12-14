@@ -32,10 +32,6 @@ Pedile algo así:
 > 💬 «Todas las mañanas avisame qué entregas y cuestionarios cierran en los próximos 3 días, y si me
 > quedó algo vencido sin entregar.»
 
-> [!NOTE]
-> Con este conector todavía no se probaron: la documentación de Duet y la de ChatGPT no aclaran si
-> pueden usar conectores personalizados. Si lo probás, contalo en un issue.
-
 ## 💬 O preguntale cuando quieras
 
 - 🗓️ «¿Qué tengo para entregar esta semana?»
