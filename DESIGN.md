@@ -113,6 +113,7 @@ del registro del cliente, marcado como no verificado.
 Restricciones duras: sin JavaScript, sin recursos externos (CSP `default-src 'none'`, solo estilos
 inline), fondo e íconos en SVG inline, tipografía del sistema, modo claro y oscuro según el sistema
 operativo. Fuente: `src/pages.ts`; curvas generadas por `scripts/gen-topo.mjs` en `src/topo.ts`.
+El banner del README (`docs/assets/banner-*.svg`, de `scripts/gen-banner.mjs`) usa las mismas curvas y colores.
 
 ## Colors
 

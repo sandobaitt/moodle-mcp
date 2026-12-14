@@ -1,24 +1,138 @@
-# moodle-mcp
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+    <img src="docs/assets/banner-light.svg" alt="moodle-mcp: tu Moodle en tu agente de IA, solo lectura" width="100%">
+  </picture>
+</p>
 
-Un servidor [MCP](https://modelcontextprotocol.io) para que **tu agente de IA vea tu Moodle**: qué tenés
-para entregar, qué cuestionarios abren o cierran, qué hay en el calendario y si ya entregaste cada tarea.
-Funciona con cualquier agente que admita servidores MCP remotos, como Claude, ChatGPT, Cursor, VS Code
-o Gemini CLI.
+<p align="center">
+  <img alt="Acceso: solo lectura" src="https://img.shields.io/badge/acceso-solo%20lectura-1b7a43">
+  <img alt="MCP: cualquier agente" src="https://img.shields.io/badge/MCP-cualquier%20agente-f07a28">
+  <img alt="Node 22 o más" src="https://img.shields.io/badge/node-22%2B-151213">
+  <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-ab3d0c"></a>
+</p>
 
-**Es de solo lectura.** No puede entregar, borrar, inscribirse ni enviar nada en el campus.
-No es un producto oficial: no tiene relación con Moodle, con ninguna empresa de IA ni con ninguna facultad.
+Conectá tu Moodle a tu agente de IA (Claude, ChatGPT, Cursor, VS Code, Gemini CLI o cualquier otro
+compatible con [MCP](https://modelcontextprotocol.io)) y preguntale:
 
-Se probó con el campus de UTN FRRe (Moodle 4.5). Debería funcionar en otros campus Moodle que
-permitan usar la app móvil oficial.
+- 🗓️ «¿Qué tengo para entregar esta semana?»
+- ⏰ «¿Me quedó alguna tarea vencida sin entregar?»
+- 📝 «¿Qué cuestionarios cierran pronto y cuántos intentos me quedan?»
 
-## Qué le podés preguntar a tu agente
+> [!IMPORTANT]
+> **Es de solo lectura:** no puede entregar, borrar, inscribirse ni enviar nada en el campus.
+> Tu agente no recibe consignas, notas, archivos ni tu nombre: solo cursos, actividades, fechas y estados.
+> No es oficial: no tiene relación con Moodle, con empresas de IA ni con facultades.
+> Se probó con el campus de UTN FRRe (Moodle 4.5).
 
-- «¿Qué tengo para entregar esta semana?»
-- «¿Me quedó alguna tarea vencida sin entregar?»
-- «¿Qué cuestionarios cierran en los próximos 10 días y cuántos intentos me quedan?»
-- «¿Ya entregamos el TP grupal de Sistemas Operativos?»
+## ¿Cómo funciona?
 
-El agente usa estas herramientas, todas de lectura:
+```mermaid
+flowchart LR
+  campus["🎓 Tu campus Moodle"] -->|lee con tu token| mcp["moodle-mcp<br/>tu copia en Vercel"]
+  mcp -->|entregas, cuestionarios, calendario| agente["🤖 Tu agente de IA"]
+  clave["🔑 Tu clave"] -.->|aprueba la conexión| mcp
+
+  classDef campus fill:#fde8c6,stroke:#c2610f,color:#5a3200
+  classDef mcp fill:#f07a28,stroke:#ab3d0c,color:#ffffff
+  classDef agente fill:#151213,stroke:#8a7f81,color:#ffffff
+  classDef clave fill:#e6f2ea,stroke:#1b7a43,color:#1b7a43
+  class campus campus
+  class mcp mcp
+  class agente agente
+  class clave clave
+```
+
+Cada persona arma **su propia copia**, gratis en [Vercel](https://vercel.com), que la mantiene encendida
+en internet para que tu agente la encuentre desde la web, el celular o el editor. Para conectarla
+hace falta una clave que solo sabés vos: sin ella nadie entra, aunque conozca la dirección.
+
+## Instalación · unos 20 minutos, sin programar
+
+**Necesitás:** tu usuario y contraseña del campus, una cuenta en [GitHub](https://github.com) y otra en
+[Vercel](https://vercel.com) (el plan gratis alcanza; activá la verificación en dos pasos),
+[Node.js](https://nodejs.org) 22 o más nuevo, y un agente que acepte servidores MCP remotos.
+
+### 1️⃣ Sacá tu token del campus
+
+Tocá **Fork** arriba a la derecha, descargá tu copia (**Code → Download ZIP**), descomprimila y abrí una
+terminal en esa carpeta:
+
+```bash
+npm ci
+npm run token
+```
+
+Te pide la dirección del campus (por ejemplo `https://frre.cvg.utn.edu.ar`), tu usuario y tu contraseña.
+La contraseña va directo al campus: no se muestra ni se guarda. El token queda en el archivo oculto `.env`.
+
+> [!CAUTION]
+> El token vale como una contraseña: no lo pegues en chats ni lo subas a ningún lado.
+
+### 2️⃣ Creá tu copia en Vercel
+
+En Vercel tocá **Add New → Project**, importá tu fork y tocá **Deploy**. Va a terminar con error 500
+porque todavía faltan tus datos: es lo esperado. Anotá tu dirección, del tipo `https://<tu-proyecto>.vercel.app`.
+
+### 3️⃣ Cargá tus datos
+
+En tu proyecto andá a **Settings → Environment Variables** y cargá estas cinco, solo para **Production**:
+
+| Variable | Qué poner | |
+|---|---|:-:|
+| `MOODLE_URL` | La dirección del campus, la misma del paso 1 | |
+| `MOODLE_TOKEN` | Lo que sigue a `MOODLE_TOKEN=` en tu archivo `.env` | 🔒 |
+| `PUBLIC_URL` | Tu dirección de Vercel, sin `/` al final | |
+| `OWNER_PASSPHRASE` | Tu clave para aprobar conexiones: 20 caracteres o más. Guardala en tu gestor de contraseñas | 🔒 |
+| `OAUTH_SECRET` | Otra clave al azar de 32 caracteres o más. No hace falta recordarla | 🔒 |
+
+🔒 Marcala como **Sensitive**. Para generar una clave al azar, corré esto (una vez por clave):
+
+```bash
+node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
+```
+
+Después andá a **Deployments**, abrí el último y tocá **Redeploy** para que tome los datos.
+
+> [!TIP]
+> Abrí `https://<tu-proyecto>.vercel.app` en el navegador. Si ves «Esta es una instancia privada», quedó bien.
+
+### 4️⃣ Conectalo a tu agente
+
+Agregá `https://<tu-proyecto>.vercel.app/mcp` como servidor MCP remoto (en algunas apps se llama
+«conector personalizado»). Se abre la pantalla de aprobación: escribí tu `OWNER_PASSPHRASE` y tocá
+**Autorizar**. Listo: en un chat nuevo, preguntale qué tenés para entregar.
+
+<details>
+<summary><b>🧩 Cómo agregarlo en cada agente</b></summary>
+<br>
+
+Los menús cambian seguido. Si no los encontrás, buscá «MCP» o «conector personalizado» en la ayuda de tu agente.
+
+| Agente | Cómo agregarlo |
+|---|---|
+| Claude (web, escritorio, celular) | **Configuración → Conectores → Agregar conector personalizado** y pegá la dirección |
+| ChatGPT | Activá el **modo desarrollador** en la configuración de apps o conectores y creá uno con la dirección. Depende de tu plan |
+| Claude Code | `claude mcp add --transport http moodle https://<tu-proyecto>.vercel.app/mcp` |
+| Cursor | En `~/.cursor/mcp.json`: `{"mcpServers": {"moodle": {"url": "https://<tu-proyecto>.vercel.app/mcp"}}}` |
+| VS Code | En `.vscode/mcp.json`: `{"servers": {"moodle": {"type": "http", "url": "https://<tu-proyecto>.vercel.app/mcp"}}}` |
+| Gemini CLI | En `~/.gemini/settings.json`: `{"mcpServers": {"moodle": {"httpUrl": "https://<tu-proyecto>.vercel.app/mcp"}}}` |
+
+> [!NOTE]
+> **Qué se probó:** con Claude (claude.ai), la conexión y la aprobación funcionan; falta confirmar
+> cada herramienta desde ahí (en modo local sí se probaron con datos reales). Los demás agentes usan
+> las direcciones de regreso que publican en su documentación, pero todavía no se probaron. Si lo
+> probás con otro, contalo en un issue.
+
+Si la conexión falla con «redirect_uri no permitida», tu agente usa una dirección de regreso que el
+servidor no conoce: agregala en Vercel con la variable `EXTRA_REDIRECT_URIS`
+(ver [docs/TECNICO.md](docs/TECNICO.md)).
+
+</details>
+
+<details>
+<summary><b>🧰 Qué puede consultar tu agente</b></summary>
+<br>
 
 | En tu agente se ve como | Qué consulta |
 |---|---|
@@ -29,140 +143,40 @@ El agente usa estas herramientas, todas de lectura:
 | Calendario | Eventos del calendario de Moodle que esperan una acción tuya |
 | Diagnóstico del conector | Qué consultas permite tu campus, para cuando algo no anda |
 
-El agente **no** recibe las consignas, tus notas, tus archivos ni tu nombre: solo nombres de cursos y
-actividades, fechas y estados.
+</details>
 
-## Cómo funciona
-
-Cada persona arma **su propia copia** del conector (una «instancia»), con su propio acceso al campus.
-Vive gratis en [Vercel](https://vercel.com), un servicio que mantiene el conector encendido en
-internet para que tu agente lo encuentre desde la web, la app de escritorio, el editor o el celular.
-
-Cuando lo conectás, se abre una pantalla de aprobación de tu instancia y vos escribís una clave que
-solo sabés vos. Sin esa clave, nadie puede conectarse aunque conozca la dirección.
-
-## Qué necesitás
-
-- Tu usuario y contraseña del campus (la contraseña solo se usa una vez, en tu computadora).
-- Una cuenta de [GitHub](https://github.com) y una de [Vercel](https://vercel.com) (el plan gratuito alcanza).
-  Te conviene activar la verificación en dos pasos en las dos.
-- [Node.js](https://nodejs.org) 22 o más nuevo instalado en tu computadora.
-- Un agente de IA que permita agregar servidores MCP remotos («conectores personalizados» en algunas apps).
-- Unos 20 minutos. No hace falta saber programar: son comandos para copiar y pegar.
-
-## Guía paso a paso
-
-### 1. Sacá tu token del campus
-
-El token es una llave personal que el campus le da a la app móvil de Moodle. El conector usa una
-igual para leer tus datos.
-
-1. En GitHub, tocá **Fork** arriba a la derecha de este repositorio: así te queda una copia en tu cuenta.
-2. Descargá tu copia con **Code → Download ZIP** y descomprimila.
-3. Abrí una terminal dentro de esa carpeta y corré:
-
-   ```bash
-   npm ci
-   npm run token
-   ```
-
-   Te pide la dirección del campus (por ejemplo `https://frre.cvg.utn.edu.ar`), tu usuario y tu
-   contraseña. **La contraseña va directo al campus: no se muestra ni se guarda.** El token queda en
-   un archivo `.env` dentro de la carpeta.
-
-4. Opcional: `npm run build && npm run probe` comprueba qué permite tu campus. Si dice «Todo
-   disponible», vas bien.
-
-**Tratá el token como una contraseña:** no lo pegues en chats ni lo subas a ningún lado. El conector
-solo lee, pero con el token alguien podría actuar como vos en el campus.
-
-### 2. Creá tu instancia en Vercel
-
-1. En Vercel, tocá **Add New → Project** e importá tu copia del repositorio.
-2. Dejá la configuración como viene y tocá **Deploy**. Va a terminar con error 500 porque todavía
-   faltan los datos del paso 3: es lo esperado.
-3. Anotá la dirección que te asignó Vercel, del tipo `https://<tu-proyecto>.vercel.app`.
-
-### 3. Cargá tus datos en Vercel
-
-En el proyecto, andá a **Settings → Environment Variables**. Cargá estas cinco, solo para
-**Production**, y marcá como **Sensitive** las tres que lo indican:
-
-| Nombre | Qué poner |
-|---|---|
-| `MOODLE_URL` | La dirección del campus, la misma del paso 1 |
-| `MOODLE_TOKEN` | El token: abrí el archivo `.env` con un editor de texto y copiá lo que sigue a `MOODLE_TOKEN=` (es un archivo oculto: si no lo ves, activá «mostrar archivos ocultos»). **Sensitive** |
-| `PUBLIC_URL` | La dirección de Vercel del paso 2, sin barra al final |
-| `OWNER_PASSPHRASE` | Tu clave para aprobar conexiones: 20 caracteres o más, al azar. Guardala en tu gestor de contraseñas. **Sensitive** |
-| `OAUTH_SECRET` | Otra clave al azar de 32 caracteres o más. No hace falta que la recuerdes. **Sensitive** |
-
-Para generar claves al azar, corré esto en la terminal (una vez para cada una):
-
-```bash
-node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
-```
-
-Después andá a **Deployments**, abrí el último y tocá **Redeploy**: los datos nuevos se aplican recién
-en un despliegue nuevo.
-
-Para comprobar que quedó bien, abrí `https://<tu-proyecto>.vercel.app` en el navegador. Tenés que ver
-la página «Esta es una instancia privada» con la dirección del servidor MCP.
-
-### 4. Conectalo a tu agente
-
-La dirección de tu servidor es la que muestra tu página: `https://<tu-proyecto>.vercel.app/mcp`.
-Agregala en tu agente como servidor MCP remoto. Cuando lo conectes se abre la pantalla de aprobación
-de tu instancia: escribí tu `OWNER_PASSPHRASE` y tocá **Autorizar**. Después, en un chat nuevo,
-preguntale qué tenés para entregar.
-
-Cómo agregarlo en algunos agentes (los menús cambian seguido; si no los encontrás, buscá «MCP» o
-«conector personalizado» en la ayuda de tu agente):
-
-| Agente | Cómo agregarlo |
-|---|---|
-| Claude (web, escritorio, celular) | **Configuración → Conectores → Agregar conector personalizado** y pegá la dirección. |
-| ChatGPT | Activá el **modo desarrollador** en la configuración de apps o conectores y creá uno con la dirección. Depende de tu plan. |
-| Claude Code | `claude mcp add --transport http moodle https://<tu-proyecto>.vercel.app/mcp` |
-| Cursor | En `~/.cursor/mcp.json`: `{"mcpServers": {"moodle": {"url": "https://<tu-proyecto>.vercel.app/mcp"}}}` |
-| VS Code | En `.vscode/mcp.json`: `{"servers": {"moodle": {"type": "http", "url": "https://<tu-proyecto>.vercel.app/mcp"}}}` |
-| Gemini CLI | En `~/.gemini/settings.json`: `{"mcpServers": {"moodle": {"httpUrl": "https://<tu-proyecto>.vercel.app/mcp"}}}` |
-
-**Qué se probó:** con Claude (claude.ai), la conexión y la aprobación funcionan; falta confirmar
-cada herramienta respondiendo desde ahí (en modo local sí se probaron con datos reales). Los demás
-agentes usan las direcciones de regreso que publican en su documentación, pero todavía no se probaron. Si lo probás con otro agente, contalo en un
-issue. Si tu agente usa una dirección de regreso que el servidor no conoce, la conexión falla con
-«redirect_uri no permitida»: agregala en Vercel con la variable `EXTRA_REDIRECT_URIS` (ver
-[docs/TECNICO.md](docs/TECNICO.md)).
-
-## Si algo no anda
+<details>
+<summary><b>🩺 Si algo no anda</b></summary>
+<br>
 
 | Qué pasa | Qué hacer |
 |---|---|
-| `npm run token` dice «Usuario o contraseña incorrectos» | Probá entrar al campus en el navegador con los mismos datos. |
-| `npm run token` no puede contactar al campus | Revisá la dirección. Si entrás al campus con un botón de ingreso institucional, este método puede no funcionar. |
-| La página de Vercel muestra error 500 | Falta alguna de las cinco variables o es muy corta. Revisalas y volvé a desplegar. |
-| Ves una pantalla de inicio de sesión de Vercel | Estás usando la dirección de un despliegue puntual. Usá la dirección principal del proyecto. |
-| «La clave no es correcta» | Es tu `OWNER_PASSPHRASE`, tal como la cargaste en Vercel. |
-| «Demasiados intentos» | Hubo 5 claves incorrectas seguidas. Esperá 10 minutos. |
-| El agente dice que el token no es válido o venció | Generá uno nuevo con `npm run token -- --force`, reemplazalo en Vercel y volvé a desplegar. |
-| Una herramienta dice que el campus no permite la consulta | Pedile a tu agente que corra el diagnóstico del conector: muestra qué permite tu campus. |
-| La conexión falla con «redirect_uri no permitida» | Tu agente usa una dirección de regreso que el servidor no conoce. Agregala en `EXTRA_REDIRECT_URIS`. |
+| `npm run token` dice «Usuario o contraseña incorrectos» | Probá entrar al campus en el navegador con los mismos datos |
+| `npm run token` no puede contactar al campus | Revisá la dirección. Si entrás al campus con un botón de ingreso institucional, este método puede no funcionar |
+| La página de Vercel muestra error 500 | Falta alguna de las cinco variables o es muy corta. Revisalas y volvé a desplegar |
+| Ves una pantalla de inicio de sesión de Vercel | Estás usando la dirección de un despliegue puntual. Usá la dirección principal del proyecto |
+| «La clave no es correcta» | Es tu `OWNER_PASSPHRASE`, tal como la cargaste en Vercel |
+| «Demasiados intentos» | Hubo 5 claves incorrectas seguidas. Esperá 10 minutos |
+| El agente dice que el token no es válido o venció | Generá uno nuevo con `npm run token -- --force`, reemplazalo en Vercel y volvé a desplegar |
+| Una herramienta dice que el campus no permite la consulta | Pedile a tu agente que corra el diagnóstico del conector. También podés correr `npm run build && npm run probe` |
+| La conexión falla con «redirect_uri no permitida» | Agregá la dirección de regreso de tu agente en `EXTRA_REDIRECT_URIS` |
 
-## Seguridad, en corto
+</details>
 
-Leé [SECURITY.md](SECURITY.md) antes de empezar. Lo más importante:
+## Seguridad
 
-- **Una instancia por persona.** No armes una para otros con tu token: verían tus datos.
-- **Aprobá conexiones solo justo después de iniciar la conexión vos mismo desde tu agente.** Si
-  alguien te manda un link para aprobar, rechazalo.
-- **Si se filtra algo**, SECURITY.md dice qué cambiar según qué se filtró.
-- Para reportar una vulnerabilidad, usá el reporte privado de la pestaña *Security* del repositorio.
+> [!WARNING]
+> - **Una copia por persona.** Si armás una para otros con tu token, verían tus datos.
+> - **Aprobá solo conexiones que acabás de iniciar vos** desde tu agente. Si alguien te manda un link para aprobar, rechazalo.
+> - **Si se filtra algo**, [SECURITY.md](SECURITY.md) dice qué cambiar. Leelo antes de empezar.
 
-## Más información
+Para reportar una vulnerabilidad, usá el reporte privado de la pestaña *Security* del repositorio.
 
-- [docs/TECNICO.md](docs/TECNICO.md): cómo está construido, uso local (sin Vercel), variables
-  opcionales, clientes OAuth admitidos y límites del OAuth.
-- [docs/VERIFICACION.md](docs/VERIFICACION.md): qué se probó contra el campus real y en producción, y
-  qué falta verificar.
+---
 
-Licencia MIT.
+<p align="center">
+  <a href="docs/TECNICO.md">Detalle técnico y uso local sin Vercel</a> ·
+  <a href="docs/VERIFICACION.md">Qué se verificó</a> ·
+  <a href="LICENSE">MIT</a> ·
+  Hecho por <a href="https://github.com/sandobaitt">sandobaitt</a>
+</p>

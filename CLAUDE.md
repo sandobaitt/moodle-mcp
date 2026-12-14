@@ -17,6 +17,8 @@ Idioma de trabajo: español. Respuestas cortas y directas.
 - `src/dev-server.ts`: servidor remoto local (`npm run dev:remote`, puerto 8787).
 - `api/index.js` y `vercel.json`: entrada para Vercel. `public/`: estáticos.
 - `scripts/get-token.mjs` (`npm run token`) y `scripts/probe.mjs` (`npm run probe`).
+- `scripts/topo-lib.mjs`: curvas de nivel. `gen-topo.mjs` genera `src/topo.ts` (fondo de las páginas) y
+  `gen-banner.mjs` genera `docs/assets/banner-*.svg` (banner del README). Se corren a mano con `node`.
 - `docs/TECNICO.md` (detalle técnico) y `docs/VERIFICACION.md` (qué se verificó y qué falta). El README es
   la guía para estudiantes sin conocimientos de programación.
 - `test/`: `npm test` compila y corre e2e + remote contra `test/mock-moodle.mjs`. Tienen que pasar todos.
