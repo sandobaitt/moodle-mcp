@@ -76,7 +76,10 @@ Revisión de código, dependencias, historial de git y ~40 requests contra la in
    todas las comisiones, y las ajenas figuran como «pendiente». Para el campus son tareas del
    estudiante, así que el conector no las filtra (podría ocultar una propia): el agente distingue la
    comisión por el nombre.
-   Sigue pendiente ver en los logs la causa del primer `POST /mcp` que da 400 en cada conexión.
+   Causa del primer `POST /mcp` con 400 en cada conexión (logs del 2026-12-14): el cliente pide la
+   versión de protocolo `2026-07-28` y el SDK 1.32.2 (último de la línea v1) solo soporta hasta
+   `2025-11-25`; el cliente reintenta con una anterior y sigue bien. Se arregla migrando al SDK v2
+   (`@modelcontextprotocol/server`), que implementa `2026-07-28`. Pendiente de decidir.
 2. **Agentes que avisan solos:** **Claude Duet funciona** con este conector personalizado (probado el
    2026-12-14, ver punto 1). Falta probar las tareas programadas de ChatGPT, que según su
    documentación usan «apps compatibles» y no mencionan MCP
