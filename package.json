@@ -1,0 +1,25 @@
+{
+  "name": "moodle-mcp",
+  "version": "0.1.0",
+  "description": "Conector MCP de solo lectura para Moodle (entregas, cuestionarios, calendario)",
+  "type": "module",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "token": "node scripts/get-token.mjs",
+    "probe": "node scripts/probe.mjs",
+    "test": "npm run build && node --test test/e2e.test.mjs test/remote.test.mjs test/real-shape.test.mjs",
+    "dev:remote": "npm run build && node dist/dev-server.js",
+    "vercel-build": "npm run build"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}
