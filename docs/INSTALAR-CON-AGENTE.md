@@ -79,7 +79,7 @@ alguna consulta falla, el resto funciona igual.
 3. Al conectar se abre la pantalla de aprobación de su servidor: **la persona** escribe su
    `OWNER_PASSPHRASE` y toca **Autorizar**.
 4. Sugerile probar en un chat nuevo: «¿Qué tengo para entregar esta semana?». Contale también la idea de
-   la sección «Que te avise sin que preguntes» del README: pedirle a un agente con tareas programadas o
+   la sección «Qué le podés pedir» del README: pedirle a un agente con tareas programadas o
    resúmenes diarios que le avise lo pendiente cada mañana.
 
 ## 7. Cerrar

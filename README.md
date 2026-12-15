@@ -12,83 +12,33 @@
   <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-ab3d0c"></a>
 </p>
 
-Conectá tu Moodle a tu agente de IA y tenelo como **una secretaria que te avisa lo pendiente**: qué
-entregas vencen, qué cuestionarios cierran y qué te quedó sin entregar. Funciona con Claude, ChatGPT,
-Cursor, VS Code, Gemini CLI o cualquier otro agente compatible con [MCP](https://modelcontextprotocol.io).
+**Una secretaria para tu Moodle.** Conectá el campus a tu agente de IA (Claude, ChatGPT, Cursor u otro
+compatible con [MCP](https://modelcontextprotocol.io)) y que te avise lo que tenés pendiente.
 
-## 🔔 Que te avise sin que preguntes
-
-Sacale el jugo con un agente que trabaja por su cuenta y te escribe primero. Por ejemplo:
-
-- **[Claude Duet](https://claude.com/resources/articles/claude-duet-waitlist-lifted)** revisa tus apps
-  conectadas durante el día, te manda un resumen cada mañana y te avisa cuando algo necesita tu atención
-  (planes pagos de Claude).
-- Las **[tareas programadas de ChatGPT](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt)**
-  hacen recordatorios y resúmenes diarios, con aviso al celular o por mail.
-- Si usás otro agente, fijate si tiene «tareas programadas» o «recordatorios».
-
-Pedile algo así:
-
-> 💬 «Todas las mañanas avisame qué entregas y cuestionarios cierran en los próximos 3 días, y si me
-> quedó algo vencido sin entregar.»
-
-## 💬 O preguntale cuando quieras
+## Qué le podés pedir
 
 - 🗓️ «¿Qué tengo para entregar esta semana?»
-- ⏰ «¿Me quedó alguna tarea vencida sin entregar?»
-- 📝 «¿Qué cuestionarios cierran pronto y cuántos intentos me quedan?»
+- 📝 «¿Qué cuestionarios cierran pronto?»
+- ✅ «¿Cómo quedó mi entrega del TP de Probabilidad?»
+- 🔔 «Todas las mañanas avisame qué vence en los próximos 3 días.»
+
+El aviso diario necesita un agente que trabaje solo, como
+[Claude Duet](https://claude.com/resources/articles/claude-duet-waitlist-lifted) o las
+[tareas programadas de ChatGPT](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt).
 
 > [!IMPORTANT]
-> **Es de solo lectura:** no puede entregar, borrar, inscribirse ni enviar nada en el campus.
-> Tu agente no recibe consignas, notas, archivos ni tu nombre: solo cursos, actividades, fechas y estados.
-> No es oficial: no tiene relación con Moodle, con empresas de IA ni con facultades.
-> Se probó con el campus de UTN FRRe (Moodle 4.5).
+> **Solo lee.** No puede entregar, borrar ni enviar nada, y tu agente no ve tus notas ni las consignas.
+> Es un proyecto no oficial, probado con el campus de UTN FRRe.
 
-## ¿Cómo funciona?
+## Cómo instalarlo
 
-```mermaid
-flowchart LR
-  campus["🎓 Tu campus Moodle"] -->|lee con tu token| mcp["moodle-mcp<br/>tu copia en Vercel"]
-  mcp -->|entregas, cuestionarios, calendario| agente["🤖 Tu agente de IA"]
-  clave["🔑 Tu clave"] -.->|aprueba la conexión| mcp
+**Antes de empezar**, creá una cuenta gratis en [GitHub](https://github.com) y otra en
+[Vercel](https://vercel.com), e instalá [Node.js](https://nodejs.org) (versión 22 o más nueva).
 
-  classDef campus fill:#fde8c6,stroke:#c2610f,color:#5a3200
-  classDef mcp fill:#f07a28,stroke:#ab3d0c,color:#ffffff
-  classDef agente fill:#151213,stroke:#8a7f81,color:#ffffff
-  classDef clave fill:#e6f2ea,stroke:#1b7a43,color:#1b7a43
-  class campus campus
-  class mcp mcp
-  class agente agente
-  class clave clave
-```
+### 🤖 Opción 1: que lo haga tu agente
 
-Cada persona arma **su propia copia**, gratis en [Vercel](https://vercel.com), que la mantiene encendida
-en internet para que tu agente la encuentre desde la web, el celular o el editor. Para conectarla
-hace falta una clave que solo sabés vos: sin ella nadie entra, aunque conozca la dirección.
-
-## Instalación
-
-**Necesitás:** tu usuario y contraseña del campus, una cuenta en [GitHub](https://github.com) y otra en
-[Vercel](https://vercel.com) (el plan gratis alcanza; activá la verificación en dos pasos) y
-[Node.js](https://nodejs.org) 22 o más nuevo.
-
-<a id="llaves"></a>
-
-### 🔑 Las llaves, en limpio
-
-Vas a cruzarte con cuatro. **Solo tenés que recordar una.**
-
-| Llave | Qué es | ¿Recordarla? |
-|---|---|:-:|
-| Contraseña del campus | La de siempre. Se usa una sola vez, en tu computadora, para pedir el token. No se guarda en ningún lado | Ya la sabés |
-| Token del campus (`MOODLE_TOKEN`) | La llave que te da el campus para leer tus datos. Queda en el archivo `.env` y la copiás a Vercel. Cuidala como una contraseña | No |
-| Clave interna (`OAUTH_SECRET`) | Texto al azar que usa tu servidor para firmar. También queda en `.env` | No |
-| **Clave del dueño** (`OWNER_PASSPHRASE`) | La inventás vos. Te la pide cada vez que conectás un agente: sin ella nadie entra | **Sí** |
-
-### 🤖 Opción fácil: que lo instale tu agente
-
-Si usás un agente que puede usar la terminal de tu computadora (Claude Code, Codex, Cursor, Gemini CLI,
-VS Code con Copilot…), pegale esto, con la dirección de tu campus:
+Para agentes que usan la terminal de tu computadora, como Claude Code, Codex, Cursor o Gemini CLI.
+Copiá esto, cambiá la dirección por la de tu campus y pegáselo:
 
 ```text
 Instalame moodle-mcp para conectar mi campus Moodle a mi agente de IA.
@@ -97,52 +47,54 @@ y seguí docs/INSTALAR-CON-AGENTE.md paso a paso.
 Mi campus es https://frre.cvg.utn.edu.ar
 ```
 
-Te guía de a un paso. Tu contraseña la escribís vos en tu propia terminal: el agente nunca la ve.
+Te guía paso a paso. Tu contraseña la escribís vos en tu terminal: el agente no la ve.
 
-### 🛠️ O a mano, en 3 pasos
+### 🛠️ Opción 2: hacerlo vos
 
-#### 1️⃣ Sacá tu token del campus
-
-Descargá este repositorio (**Code → Download ZIP**), descomprimilo y abrí una terminal en esa carpeta:
+**1. Pedí tu token**, la llave con la que el conector lee tu campus. Descargá este repositorio
+(**Code → Download ZIP**), descomprimilo, abrí una terminal en esa carpeta y corré:
 
 ```bash
 npm ci
 npm run token
 ```
 
-Te pide la dirección del campus (por ejemplo `https://frre.cvg.utn.edu.ar`), tu usuario y tu contraseña.
-La contraseña va directo al campus: no se muestra ni se guarda. Los datos para Vercel quedan en el
-archivo `.env` (es oculto: si no lo ves, activá «mostrar archivos ocultos»).
+Te pide la dirección del campus, tu usuario y tu contraseña. La contraseña no se guarda.
 
-> [!CAUTION]
-> El token vale como una contraseña: no lo pegues en chats ni lo subas a ningún lado.
-
-#### 2️⃣ Creá tu copia en Vercel
+**2. Creá tu copia en Vercel.** Tocá el botón y completá el formulario:
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsandobaitt%2Fmoodle-mcp&project-name=moodle-mcp&repository-name=moodle-mcp&env=MOODLE_URL,MOODLE_TOKEN,OAUTH_SECRET,OWNER_PASSPHRASE&envDescription=MOODLE_URL%2C%20MOODLE_TOKEN%20y%20OAUTH_SECRET%3A%20copialos%20del%20archivo%20.env%20que%20cre%C3%B3%20npm%20run%20token.%20OWNER_PASSPHRASE%3A%20invent%C3%A1%20una%20clave%20de%2020%20caracteres%20o%20m%C3%A1s.&envLink=https%3A%2F%2Fgithub.com%2Fsandobaitt%2Fmoodle-mcp%23llaves)
 
-Tocá el botón. Vercel te pide entrar con GitHub, crea tu copia y te muestra un formulario:
+<a id="llaves"></a>
 
-- `MOODLE_URL`, `MOODLE_TOKEN` y `OAUTH_SECRET`: copialos del archivo `.env`, cada uno en su campo.
-- `OWNER_PASSPHRASE`: inventá una clave de 20 caracteres o más y guardala en tu gestor de contraseñas.
+| Campo | Qué poner |
+|---|---|
+| `MOODLE_URL`, `MOODLE_TOKEN` y `OAUTH_SECRET` | Copialos del archivo `.env` que se creó en la carpeta. Está oculto: activá «mostrar archivos ocultos» |
+| `OWNER_PASSPHRASE` | Inventá una clave de 20 caracteres o más. **Es la única que tenés que guardar** |
 
-Tocá **Deploy** y esperá a que termine.
+Tocá **Deploy**. Cuando termine, abrí la dirección que te da Vercel: si dice «Esta es una instancia
+privada», quedó bien.
 
-> [!TIP]
-> Abrí la dirección que te dio Vercel (`https://<tu-proyecto>.vercel.app`). Si ves «Esta es una
-> instancia privada», quedó bien.
+**3. Conectá tu agente.** Agregale un conector personalizado (o «servidor MCP») con esa dirección y
+`/mcp` al final: `https://<tu-proyecto>.vercel.app/mcp`. Cuando te la pida, escribí tu
+`OWNER_PASSPHRASE` y tocá **Autorizar**.
 
-#### 3️⃣ Conectalo a tu agente
+¡Listo! Abrí un chat nuevo y preguntale qué tenés para entregar.
 
-Agregá `https://<tu-proyecto>.vercel.app/mcp` como servidor MCP remoto (en algunas apps se llama
-«conector personalizado»). Se abre la pantalla de aprobación: escribí tu `OWNER_PASSPHRASE` y tocá
-**Autorizar**. Listo: en un chat nuevo, preguntale qué tenés para entregar.
+## Cuidá tus llaves
+
+- **No compartas tu token ni tu `OWNER_PASSPHRASE`**, ni los pegues en un chat. Con el token, alguien
+  podría actuar como vos en el campus.
+- **Autorizá solo conexiones que acabás de iniciar vos.** Si te mandan un link para aprobar, rechazalo.
+- **Cada persona necesita su propia copia.** Quien use la tuya ve tus datos.
+
+Si se te filtró algo, seguí los pasos de [SECURITY.md](SECURITY.md).
+
+## Más ayuda
 
 <details>
 <summary><b>🧩 Cómo agregarlo en cada agente</b></summary>
 <br>
-
-Los menús cambian seguido. Si no los encontrás, buscá «MCP» o «conector personalizado» en la ayuda de tu agente.
 
 | Agente | Cómo agregarlo |
 |---|---|
@@ -153,30 +105,8 @@ Los menús cambian seguido. Si no los encontrás, buscá «MCP» o «conector pe
 | VS Code | En `.vscode/mcp.json`: `{"servers": {"moodle": {"type": "http", "url": "https://<tu-proyecto>.vercel.app/mcp"}}}` |
 | Gemini CLI | En `~/.gemini/settings.json`: `{"mcpServers": {"moodle": {"httpUrl": "https://<tu-proyecto>.vercel.app/mcp"}}}` |
 
-> [!NOTE]
-> **Qué se probó:** con Claude (claude.ai), la conexión y la aprobación funcionan; falta confirmar
-> cada herramienta desde ahí (en modo local sí se probaron con datos reales). Los demás agentes usan
-> las direcciones de regreso que publican en su documentación, pero todavía no se probaron. Si lo
-> probás con otro, contalo en un issue.
-
-Si la conexión falla con «redirect_uri no permitida», tu agente usa una dirección de regreso que el
-servidor no conoce: agregala en Vercel con la variable `EXTRA_REDIRECT_URIS`
-(ver [docs/TECNICO.md](docs/TECNICO.md)).
-
-</details>
-
-<details>
-<summary><b>🧰 Qué puede consultar tu agente</b></summary>
-<br>
-
-| En tu agente se ve como | Qué consulta |
-|---|---|
-| Mis cursos | Tus cursos activos |
-| Próximas entregas | Tareas con fecha límite cercana y si las entregaste (también las grupales), más las vencidas sin entregar de las últimas dos semanas |
-| Cuestionarios | Cuestionarios que abren o cierran pronto y tus intentos |
-| Estado de una entrega | Cómo está cualquier tarea, de cualquier fecha: la busca por nombre o por el número del enlace del campus |
-| Calendario | Eventos del calendario de Moodle que esperan una acción tuya |
-| Diagnóstico del conector | Qué consultas permite tu campus, para cuando algo no anda |
+Los menús cambian seguido: si no los encontrás, buscá «MCP» en la ayuda de tu agente. Se probó con
+Claude y Claude Duet. Si lo usás con otro, contanos en un issue cómo te fue.
 
 </details>
 
@@ -194,18 +124,48 @@ servidor no conoce: agregala en Vercel con la variable `EXTRA_REDIRECT_URIS`
 | «Demasiados intentos» | Hubo 5 claves incorrectas seguidas. Esperá 10 minutos |
 | El agente dice que el token no es válido o venció | Generá uno nuevo con `npm run token -- --force`, reemplazalo en Vercel y volvé a desplegar |
 | Una herramienta dice que el campus no permite la consulta | Pedile a tu agente que corra el diagnóstico del conector. También podés correr `npm run build && npm run probe` |
-| La conexión falla con «redirect_uri no permitida» | Agregá la dirección de regreso de tu agente en `EXTRA_REDIRECT_URIS` |
+| La conexión falla con «redirect_uri no permitida» | Agregá la dirección de regreso de tu agente en `EXTRA_REDIRECT_URIS` (ver [docs/TECNICO.md](docs/TECNICO.md)) |
 
 </details>
 
-## Seguridad
+<details>
+<summary><b>🧰 Qué puede consultar</b></summary>
+<br>
 
-> [!WARNING]
-> - **Una copia por persona.** Si armás una para otros con tu token, verían tus datos.
-> - **Aprobá solo conexiones que acabás de iniciar vos** desde tu agente. Si alguien te manda un link para aprobar, rechazalo.
-> - **Si se filtra algo**, [SECURITY.md](SECURITY.md) dice qué cambiar. Leelo antes de empezar.
+| En tu agente se ve como | Qué consulta |
+|---|---|
+| Mis cursos | Tus cursos activos |
+| Próximas entregas | Tareas con fecha límite cercana y si las entregaste (también las grupales), más las vencidas sin entregar de las últimas dos semanas |
+| Cuestionarios | Cuestionarios que abren o cierran pronto y tus intentos |
+| Estado de una entrega | Cómo está cualquier tarea, de cualquier fecha: la busca por nombre o por el número del enlace del campus |
+| Calendario | Eventos del calendario de Moodle que esperan una acción tuya |
+| Diagnóstico del conector | Qué consultas permite tu campus, para cuando algo no anda |
 
-Para reportar una vulnerabilidad, usá el reporte privado de la pestaña *Security* del repositorio.
+</details>
+
+<details>
+<summary><b>💡 Cómo funciona</b></summary>
+<br>
+
+```mermaid
+flowchart LR
+  campus["🎓 Tu campus Moodle"] -->|lee con tu token| mcp["moodle-mcp<br/>tu copia en Vercel"]
+  mcp -->|entregas, cuestionarios, calendario| agente["🤖 Tu agente de IA"]
+  clave["🔑 Tu clave"] -.->|aprueba la conexión| mcp
+
+  classDef campus fill:#fde8c6,stroke:#c2610f,color:#5a3200
+  classDef mcp fill:#f07a28,stroke:#ab3d0c,color:#ffffff
+  classDef agente fill:#151213,stroke:#8a7f81,color:#ffffff
+  classDef clave fill:#e6f2ea,stroke:#1b7a43,color:#1b7a43
+  class campus campus
+  class mcp mcp
+  class agente agente
+  class clave clave
+```
+
+Tu copia vive en Vercel, que la mantiene encendida en internet para que tu agente la encuentre.
+
+</details>
 
 ---
 
